@@ -1,8 +1,10 @@
 # Publishes ONLY the public storefront files to GitHub Pages (not scripts/, tests/,
-# data/, backend/ or docs/). Takes effect once Settings → Pages → Source is set to
-# "GitHub Actions"; until then Pages keeps serving the main branch as before.
+# data/, backend/ or docs/). Pages source = "GitHub Actions" (set 2026-12-01).
+# Runs on every push to main, after the tests pass.
 name: Deploy site
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +17,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages

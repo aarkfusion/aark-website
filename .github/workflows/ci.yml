@@ -1,10 +1,9 @@
-# Runs the test suite on every push and pull request.
+# Runs the test suite on pull requests (and as the first job of every deploy).
 name: CI
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:   # reused by deploy-pages.yml so a deploy only happens after tests pass
 
 jobs:
   test:

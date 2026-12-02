@@ -13,7 +13,7 @@
   bar.id = 'saleBar';
   bar.style.cursor = 'pointer';
   bar.addEventListener('click', function () {
-    if (typeof openComboPage === 'function') openComboPage();
+    if (typeof showPage === 'function') showPage('shop');
   });
   document.body.insertBefore(bar, document.body.firstChild);
 

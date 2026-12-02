@@ -15,7 +15,7 @@ assets/
   js/context-menu.js                      ← right-click menu + image protection
   js/sale/                                ← saleConfig.js (sale switch + shipping), couponEngine.js, stickyBar.js, heroBanner.js
   img/products/<SKU>_<n>.jpg              ← product photos (1 = front, then alternates, back last)
-  img/site/  img/icons/  img/combo/       ← hero, size guides, icons/share card, family-combo builder
+  img/site/  img/icons/                  ← hero, size guides, icons + share card
 backend/                                  ← Flask order/contact/admin API (Render, root dir = backend)
 data/                                     ← sheet exports + catalog config + sales log (inputs to the sync)
 scripts/sync-catalog.mjs                  ← builds catalog.generated.js, inventory.json, prices.json
@@ -74,5 +74,5 @@ and writes `assets/js/catalog.generated.js` (`CATALOG_FILES`, `PRODUCT_IMAGES`, 
 
 ## Deploy
 
-- Today GitHub Pages serves the `main` branch root.
-- `.github/workflows/deploy-pages.yml` publishes only the public files (pages, `assets/`, `inventory.json`, `prices.json`, `CNAME`). To switch: Settings → Pages → Source → **GitHub Actions**, then add `push: branches: [main]` to its triggers.
+- GitHub Pages source is **GitHub Actions**. Every push to `main` runs `deploy-pages.yml`: tests first (reuses `ci.yml`), then it publishes only the public files (pages, `assets/`, `inventory.json`, `prices.json`, `CNAME`). A failing test means no deploy.
+- Commits made by the order backend / admin page (stock updates) also trigger a deploy, so the live `inventory.json` stays current.
