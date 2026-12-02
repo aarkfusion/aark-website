@@ -403,7 +403,7 @@ def _github_get_inventory():
     return json.loads(raw), payload.get('sha')
 
 
-_ADULT_SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+_ADULT_SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
 
 def _size_rank(key):
     """Sort key for size labels — adult XS→XXL first, then kids by numeric age,

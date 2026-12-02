@@ -15,7 +15,7 @@
 //                                             CATALOG_PRICE_BY_SIZE, CATALOG_FABRIC, CATALOG_TITLES,
 //                                             CATALOG_ADDED_ON, SKU_ALIASES
 //
-// Usage:  node scripts/sync-catalog.mjs [--dry-run] [--sheet-updated <ISO time>]
+// Usage:  node scripts/sync-catalog.mjs [--dry-run]
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +47,7 @@ function parseCsv(text) {
 // Kids size labels: "1-2 yrs" → "1-2yr" (matches the site's existing "5-6yr" style)
 const normSize = (s) => (/^newborn$/i.test(s) ? 'Newborn' : s.replace(/\s*yrs?$/i, 'yr').replace(/\s+/g, ''));
 const ADULT = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const ADULT_ALL = [...ADULT, 'XXXL']; // XXXL is listed on a product only when it has stock
 const ageStart = (s) => (s === 'Newborn' ? 0 : parseInt(s, 10));
 
 // ── 1. Inventory sheet ──────────────────────────────────────────────────────
@@ -66,27 +67,40 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
   }
 }
 
-// ── 1b. Sales since the sheet was last edited ───────────────────────────────
-// The order backend appends every sale to data/sales-log.json. Pass the time the
-// inventory sheet was last edited (Drive "modified" time) and sales after it are
-// subtracted, so re-syncing never puts sold pieces back on sale.
-//   node scripts/sync-catalog.mjs --sheet-updated 2026-12-01T18:30:00Z
-const argAt = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
-const sheetUpdated = argAt('--sheet-updated');
-const salesAfterSheet = {}; // sku → size → qty
-if (sheetUpdated) {
-  const cutoff = Date.parse(sheetUpdated);
-  if (Number.isNaN(cutoff)) throw new Error(`--sheet-updated: cannot read "${sheetUpdated}"`);
-  const log = fs.existsSync(path.join(ROOT, 'data/sales-log.json')) ? JSON.parse(rd('data/sales-log.json')) : [];
-  for (const sale of log) {
-    if (Date.parse(sale.at) <= cutoff) continue;
-    for (const it of sale.items || []) {
-      ((salesAfterSheet[it.sku] ||= {})[it.size] ||= 0);
-      salesAfterSheet[it.sku][it.size] += Number(it.qty) || 0;
-    }
+// ── 1b. Sales the sheet doesn't know about yet ──────────────────────────────
+// The order backend appends every sale to data/sales-log.json. For each sale made since
+// the last sync (data/last-sync.json), compare that SKU/size in the new sheet with the
+// previous sheet export (git HEAD):
+//   • unchanged → the sheet wasn't updated for the sale → subtract it
+//   • changed   → someone edited that cell → trust the sheet
+// So re-syncing never puts sold pieces back on sale, and manual sheet edits always win.
+import { execSync } from 'node:child_process';
+const LAST_SYNC_PATH = 'data/last-sync.json';
+const lastSync = fs.existsSync(path.join(ROOT, LAST_SYNC_PATH)) ? JSON.parse(rd(LAST_SYNC_PATH)).at : '1970-01-01T00:00:00Z';
+const prevSheet = {}; // sku → size → qty, from the committed CSVs
+for (const tab of ['women', 'men', 'girls', 'boy']) {
+  let text = '';
+  try { text = execSync(`git show HEAD:data/inventory-${tab}.csv`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { continue; }
+  const rows = parseCsv(text); const header = rows[0] || [];
+  const cols = header.slice(1).filter((h) => !/^(total|price)$/i.test(h));
+  for (const r of rows.slice(1)) {
+    prevSheet[r[0].toUpperCase()] = Object.fromEntries(cols.map((h, i) => [normSize(h), parseInt(r[i + 1] || '0', 10) || 0]));
   }
-} else if (!process.argv.includes('--dry-run')) {
-  console.log('Note: no --sheet-updated given — sales logged since the sheet was edited are NOT subtracted.');
+}
+const salesSinceSync = {}; // sku → size → qty
+const salesLog = fs.existsSync(path.join(ROOT, 'data/sales-log.json')) ? JSON.parse(rd('data/sales-log.json')) : [];
+for (const sale of salesLog) {
+  if (Date.parse(sale.at) <= Date.parse(lastSync)) continue;
+  for (const it of sale.items || []) {
+    ((salesSinceSync[it.sku] ||= {})[it.size] ||= 0);
+    salesSinceSync[it.sku][it.size] += Number(it.qty) || 0;
+  }
+}
+function soldNotInSheet(sku, size, sheetQty) {
+  const sold = (salesSinceSync[sku] || {})[size] || 0;
+  if (!sold) return 0;
+  const prev = (prevSheet[sku] || {})[size];
+  return prev === sheetQty ? sold : 0; // cell untouched since last export → sale not reflected yet
 }
 
 // ── 2. Price list (SKU ranges like "SC001-12, 20-23, SF012" or "MK001-MK005") ─
@@ -211,9 +225,10 @@ function addProduct(sku, { inquiry }) {
   if (!imgs.length) { warnings.push(`${sku}: no photo in ${IMG_DIR}/ — left off the site`); return; }
   const row = sheet[sku]; const pl = priceList[sku];
   const isKid = row ? (row.tab === 'girls' || row.tab === 'boy') : /^(K|BK)/.test(sku);
-  let price = null; let sizes = ADULT; let priceBySize = null;
+  let price = null; let priceBySize = null;
+  let sizes = ADULT_ALL.filter((s) => ADULT.includes(s) || (row?.stock[s] || 0) > 0);
   if (!isKid) {
-    if (row?.tab === 'men' || sku.startsWith('MK')) sizes = ADULT.filter((s) => s !== 'XS' || (row?.stock.XS || 0) > 0); // men's chart starts at S
+    if (row?.tab === 'men' || sku.startsWith('MK')) sizes = sizes.filter((s) => s !== 'XS' || (row?.stock.XS || 0) > 0); // men's chart starts at S
     price = roundPrice(row?.price ?? pl?.adult ?? NaN);
     if (!Number.isFinite(price)) price = null;
   } else if (pl?.bands?.length) {
@@ -238,9 +253,11 @@ function addProduct(sku, { inquiry }) {
   products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry });
   if (!inquiry && row) {
     inventory[sku] = Object.fromEntries(sizes.map((s) => {
-      const sold = (salesAfterSheet[sku] || {})[s] || 0;
-      if (sold) warnings.push(`${sku} ${s}: ${sold} sold after the sheet was edited — subtracted`);
-      return [s, Math.max(0, (row.stock[s] || 0) - sold)];
+      const sheetQty = row.stock[s] || 0;
+      const sold = soldNotInSheet(sku, s, sheetQty);
+      if (sold) warnings.push(`${sku} ${s}: ${sold} sold on the website since the last sync but the sheet still shows ${sheetQty} — subtracted (update the sheet)`);
+      else if ((salesSinceSync[sku] || {})[s]) warnings.push(`${sku} ${s}: sold on the website since the last sync; sheet cell was edited — using the sheet (${sheetQty})`);
+      return [s, Math.max(0, sheetQty - sold)];
     }));
   }
 }
@@ -256,7 +273,10 @@ const today = new Date().toISOString().slice(0, 10);
 // first rows show a mix — co-ord set, frock, A-line, kurti … — instead of one series.
 const SERIES_ORDER = ['CS', 'LF', 'F0', 'AL', 'AK', 'SC', 'ST', 'SF', 'LS', 'SS', 'SH', 'LT', 'JS', 'WM', 'MK', 'KF', 'KS', 'KC', 'KJ', 'BK'];
 const seriesRank = (s) => { const i = SERIES_ORDER.indexOf(s.slice(0, 2)); return i < 0 ? 99 : i; };
-const inquiry = new Set(cfg.inquirySkus);
+// Sellable = every SKU on the inventory sheet (0 stock → shown sold out).
+// Inquiry-only = has a photo but isn't on the sheet: the configured extras, plus anything
+// that was listed before and has since been dropped from the sheet.
+const inquiry = new Set([...cfg.inquirySkus, ...Object.keys(addedOn)].filter((s) => !sheet[s]));
 const candidates = [...new Set([...Object.keys(sheet), ...inquiry])].filter((s) => !skip.has(s));
 for (const s of candidates) addedOn[s] ||= today;
 function interleave(skus) {
@@ -326,7 +346,7 @@ const block = [
   '// ── END GENERATED CATALOG ──',
 ].join('\n');
 
-const sortSizesKey = (s) => (ADULT.includes(s) ? ADULT.indexOf(s) : 10 + ageStart(s));
+const sortSizesKey = (s) => (ADULT_ALL.includes(s) ? ADULT_ALL.indexOf(s) : 10 + ageStart(s));
 const invOut = Object.fromEntries(Object.keys(inventory).sort().map((sku) => [sku,
   Object.fromEntries(Object.entries(inventory[sku]).sort((a, b) => sortSizesKey(a[0]) - sortSizesKey(b[0])))]));
 
@@ -346,6 +366,7 @@ if (!DRY) {
   const pricesOut = Object.fromEntries(products.filter((p) => p.price != null).sort((a, b) => a.sku.localeCompare(b.sku))
     .map((p) => [p.sku, Object.fromEntries(p.sizes.map((s) => [s, p.priceBySize ? p.priceBySize[s] : p.price]))]));
   fs.writeFileSync(path.join(ROOT, 'prices.json'), JSON.stringify(pricesOut) + '\n');
+  fs.writeFileSync(path.join(ROOT, LAST_SYNC_PATH), JSON.stringify({ at: new Date().toISOString() }) + '\n');
   const addedOut = Object.fromEntries(Object.keys(addedOn).sort().map((k) => [k, addedOn[k]]));
   fs.writeFileSync(path.join(ROOT, ADDED_PATH), JSON.stringify(addedOut, null, 1) + '\n');
   console.log(`\nWrote ${GEN_PATH}, inventory.json, prices.json, ${ADDED_PATH}`);

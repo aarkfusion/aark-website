@@ -48,12 +48,14 @@ npm run sync                # rebuild catalog from data/ (see "Catalog sync")
 - `data/price-list.csv` — the "Price list" Google Sheet (SKU ranges → price; kids priced per age band)
 - `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), price rounding (`nearest-70`: ₹1,100 → ₹1,070)
 - `data/catalog-added.json` — first-seen date per SKU (drives the New badge and Newest First); new SKUs get today's date
-- `data/sales-log.json` — every order (appended by the backend)
+- `data/sales-log.json` — every order (appended by the backend); `data/last-sync.json` — when the catalog was last synced
 - `assets/img/products/` — photos
 
 and writes `assets/js/catalog.generated.js` (`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `CATALOG_TITLES`, `CATALOG_ADDED_ON`, `SKU_ALIASES`), `inventory.json` and `prices.json`.
 
-**Always pass `--sheet-updated <ISO time>`** (the sheet's Drive "modified" time) when syncing stock, so sales made after the sheet was edited are subtracted: `npm run sync -- --sheet-updated 2026-12-01T18:30:00Z`.
+**Website sales vs. the sheet:** for every sale logged since the last sync (`data/last-sync.json`), the sync compares that SKU/size in the new sheet with the previous export (git HEAD). Unchanged cell → the sheet wasn't updated for the sale → it's subtracted (and reported). Edited cell → the sheet wins. Every SKU on the sheet is sellable (0 stock = sold out); SKUs with a photo but not on the sheet become "Request for Inquiry" automatically. XXXL appears on a product only when it has stock.
+
+To refresh from the Google Sheet: export the workbook (Drive → xlsx), write each tab to `data/inventory-<tab>.csv`, run `npm run sync`, review the notes it prints, commit.
 
 ## Storefront architecture
 

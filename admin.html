@@ -336,7 +336,7 @@ function prefixOf(sku) {
 
 // Canonical size order: adult XS→XXL first, then kids by numeric age start ("5-6yr" → 5),
 // then anything else alphabetical. Stable across SKUs so the row always looks consistent.
-const ADULT_SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const ADULT_SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 function sortSizes(keys) {
   return keys.slice().sort((a, b) => {
     const ia = ADULT_SIZE_ORDER.indexOf(a);

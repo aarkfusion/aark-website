@@ -418,7 +418,7 @@ function updateMobileNav(pageId) {
   if (mbn) mbn.classList.add('active');
 }
 
-const ADULT_SIZES = ['XS','S','M','L','XL','XXL'];
+const ADULT_SIZES = ['XS','S','M','L','XL','XXL','XXXL'];
 const KIDS_SIZES  = ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'];
 // Catalog kids sizes (sheet age bands). KIDS_SIZES above is the legacy 5–14 yr set.
 const KIDS_AGE_SIZES = ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'];
