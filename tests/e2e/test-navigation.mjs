@@ -29,7 +29,7 @@ async function getState(page) {
   }));
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext();
 
 /* Capture JS errors from every page — including simulated new tabs */

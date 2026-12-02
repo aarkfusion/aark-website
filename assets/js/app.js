@@ -342,8 +342,6 @@ let cart = [];
 let wishlist = [];
 let inventory = {};
 let inventoryLoaded = false;
-let appliedCoupon = null;     // active sale coupon code or null
-let _cartUrgencyTimer = null; // interval ID for cart urgency countdown
 let currentProduct = null;
 
 function getConfirmedDeductions(sku, size) {
@@ -871,7 +869,9 @@ function openProduct(id, addToHistory = true) {
       <div class="detail-rating"><span>${p.sku}</span></div>
       <div class="detail-price">
         <span class="current">${getProductPriceLabel(p)}</span>
+        ${canAddToCart(p) ? '<span class="tax-note">Inclusive of all taxes</span>' : ''}
       </div>
+      <div class="detail-origin">Handcrafted in Hyderabad · Country of origin: India</div>
       <p class="detail-desc">${p.desc}</p>
       <div class="size-section">
         <div class="size-label">
@@ -1056,7 +1056,9 @@ function openVariantProduct(groupKey, addToHistory = true, initialSku = null) {
       <h1 class="detail-name">${p.series}</h1>
       <div class="detail-price">
         <span class="current" id="detailPrice">${getProductPriceLabel(initProduct)}</span>
+        <span class="tax-note">Inclusive of all taxes</span>
       </div>
+      <div class="detail-origin">Handcrafted in Hyderabad · Country of origin: India</div>
       <p class="detail-desc">${p.desc}</p>
       <div class="pick-section">
         <div class="pick-label-row">
@@ -1315,9 +1317,6 @@ function renderCart() {
   if (cart.length === 0) {
     body.innerHTML = `<div class="empty-cart"><div class="empty-cart-icon">🛒</div><p>Your cart is empty</p><button class="btn btn-teal" onclick="closeCart();showPage('shop')">Start Shopping</button></div>`;
     footer.innerHTML = '';
-    appliedCoupon = null;
-    try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}
-    if (_cartUrgencyTimer) { clearInterval(_cartUrgencyTimer); _cartUrgencyTimer = null; }
     document.getElementById('cartBadge').textContent = 0;
     return;
   }
@@ -1341,47 +1340,9 @@ function renderCart() {
     </div>`).join('');
 
   const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * item.qty, 0);
-  const comboSubtotal = cart.filter(i => i.isCombo).reduce((s,i) => s + (Number(i.price)||0)*i.qty, 0);
-
-  // ── Validate coupon (auto-clear if expired while cart is open) ─────────────
-  let couponResult = null;
-  if (appliedCoupon) {
-    couponResult = validateCoupon(appliedCoupon, subtotal, comboSubtotal);
-    if (!couponResult.valid) {
-      appliedCoupon = null;
-      try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}
-      couponResult = null;
-    }
-  }
-
-  const discountAmt = couponResult ? couponResult.discountAmount : 0;
-  const shipping    = getCartShipping(subtotal, !!couponResult);
-  const total       = subtotal - discountAmt + shipping;
-  const saleState   = getSaleState();
-
-  // ── Build HTML sections ────────────────────────────────────────────────────
-  const urgencyHTML = saleState === 'live' ? `
-    <div class="cart-urgency visible" id="cartUrgency">
-      ⏰ Sale ends in <strong id="cartUrgencyTimer">—</strong> — apply <strong>${SALE_COUPON_CODE}</strong> before it's gone!
-    </div>` : '';
-
-  const couponHTML = couponResult ? `
-    <div class="coupon-applied-badge">
-      <span class="badge-check">✓</span>
-      <span><strong>${SALE_COUPON_CODE}</strong> — ${couponResult.badgeText}</span>
-      <button class="badge-remove" onclick="removeCoupon()">Remove</button>
-    </div>` : saleState === 'none' ? '' : `
-    <div class="cart-coupon">
-      <input class="coupon-input" placeholder="Enter coupon code" id="couponInput"
-             onkeydown="if(event.key==='Enter')applyCoupon()">
-      <button class="btn btn-outline-teal btn-sm" onclick="applyCoupon()">Apply</button>
-    </div>`;
-
-  const discountRowHTML = couponResult ? `
-    <div class="cart-summary-row row-discount">
-      <span>Discount (${SALE_COUPON_CODE})</span>
-      <span class="discount-amt">−${formatINR(discountAmt)}</span>
-    </div>` : '';
+  const shipping = getCartShipping(subtotal);
+  const total    = subtotal + shipping;
+  const gst      = cartGst(cart, shipping);
 
   const shippingHTML = shipping === 0
     ? `<span style="color:var(--teal)">Free</span>`
@@ -1390,30 +1351,16 @@ function renderCart() {
   const waMsg = `Hi! I'd like to order ${cart.map(item => `${item.sku} (${item.selectedSize}, qty:${item.qty})`).join(', ')}.`;
 
   footer.innerHTML = `
-    ${urgencyHTML}
-    ${couponHTML}
     <div class="cart-summary-rows">
       <div class="cart-summary-row row-subtotal"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
-      ${discountRowHTML}
       <div class="cart-summary-row row-shipping"><span>Shipping</span><span>${shippingHTML}</span></div>
       <div class="cart-summary-row row-total"><span>Total</span><span>${formatINR(total)}</span></div>
     </div>
+    <div class="cart-tax-note">Inclusive of GST ${formatINRPaise(gst.total)}</div>
     <button class="btn btn-teal btn-full" style="margin-top:12px;" onclick="checkout()">Proceed to Checkout →</button>
     <a class="btn btn-whatsapp btn-full" style="margin-top:8px;" href="${buildWhatsAppHref(waMsg)}" target="_blank">${WA_ICON} Order via WhatsApp</a>`;
 
   document.getElementById('cartBadge').textContent = cart.reduce((s, c) => s + c.qty, 0);
-
-  // ── Urgency countdown (clear old timer first) ──────────────────────────────
-  if (_cartUrgencyTimer) { clearInterval(_cartUrgencyTimer); _cartUrgencyTimer = null; }
-  if (saleState === 'live') {
-    _cartUrgencyTimer = startCountdown(
-      SALE_END,
-      function(t) { const el = document.getElementById('cartUrgencyTimer'); if (el) el.textContent = t.display; },
-      function()  { clearInterval(_cartUrgencyTimer); _cartUrgencyTimer = null;
-                    const nudge = document.getElementById('cartUrgency');
-                    if (nudge) nudge.classList.remove('visible'); }
-    );
-  }
 }
 
 function saveCart() {
@@ -1421,7 +1368,7 @@ function saveCart() {
     const toSave = cart.map(item => ({
       id: item.id, name: item.name, sku: item.sku, price: item.price,
       qty: item.qty, selectedSize: item.selectedSize, fabric: item.fabric,
-      image: item.image, series: item.series, isCombo: item.isCombo || false,
+      image: item.image, series: item.series,
     }));
     localStorage.setItem('aark_cart', JSON.stringify(toSave));
   } catch(e) {}
@@ -1436,7 +1383,7 @@ function updateCartQty(index, delta) {
   const item = cart[index];
   const newQty = item.qty + delta;
   if (newQty < 1) { removeFromCart(index); return; }
-  if (delta > 0 && inventoryLoaded && !item.isCombo) {
+  if (delta > 0 && inventoryLoaded) {
     const avail = getAvailableStock(item.sku, item.selectedSize);
     if (avail <= 0) { showToast('No more stock available for this size', 'error'); return; }
   }
@@ -1508,29 +1455,6 @@ function checkout() {
   saveCart();
   closeCart();
   window.location.href = 'checkout.html';
-}
-function applyCoupon() {
-  const input = document.getElementById('couponInput');
-  if (!input) return;
-  const code = input.value.trim();
-  if (!code) { showToast('Enter a coupon code', 'info'); return; }
-  const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * item.qty, 0);
-  const comboSubtotal = cart.filter(i => i.isCombo).reduce((s,i) => s + (Number(i.price)||0)*i.qty, 0);
-  const result   = validateCoupon(code, subtotal, comboSubtotal);
-  if (result.valid) {
-    appliedCoupon = code.toUpperCase();
-    try { localStorage.setItem('aark_applied_coupon', appliedCoupon); } catch(e) {}
-    renderCart();
-    showToast(result.message, 'success');
-  } else {
-    showToast(result.message, 'error');
-  }
-}
-function removeCoupon() {
-  appliedCoupon = null;
-  try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}
-  renderCart();
-  showToast('Coupon removed', 'info');
 }
 
 // ══════════════════════════════════════════
@@ -2112,7 +2036,7 @@ function renderCollections() {
 document.body.classList.add('nav-solid'); // header is always solid teal (incl. home top)
 try { renderCollections(); }   catch(e) { console.error('[init] renderCollections:', e); }
 try { loadCartFromStorage(); } catch(e) { console.error('[init] loadCartFromStorage:', e); }
-try { const _sc = localStorage.getItem('aark_applied_coupon'); if (_sc) appliedCoupon = _sc; } catch(e) {}
+try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}  // coupons retired (Dec 2026)
 try { renderCart(); }          catch(e) { console.error('[init] renderCart:', e); }
 try { setupContactForm(); }    catch(e) { console.error('[init] setupContactForm:', e); }
 try { initHomeGrids(); }       catch(e) { console.error('[init] initHomeGrids:', e); }

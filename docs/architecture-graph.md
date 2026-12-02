@@ -1,5 +1,7 @@
 # Graph Report - aark_website  (2026-05-12)
 
+> Snapshot generated before Dec 2026: the sale/coupon module it mentions (`sale/*.js`) has since been removed.
+
 ## Corpus Check
 - 17 files · ~8,226,776 words
 - Verdict: corpus is large enough that graph structure adds value.

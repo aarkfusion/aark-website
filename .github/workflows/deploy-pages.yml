@@ -31,7 +31,7 @@ jobs:
       - name: Assemble public site
         run: |
           mkdir -p _site
-          cp index.html checkout.html admin.html CNAME inventory.json prices.json _site/
+          cp index.html checkout.html admin.html terms.html privacy.html refund-policy.html shipping-policy.html contact.html CNAME inventory.json prices.json _site/
           cp -r assets _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

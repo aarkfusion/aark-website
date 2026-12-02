@@ -45,7 +45,7 @@ async function openTab(context, fromPage, url) {
   return tab;
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext();
 const main = await context.newPage();
 

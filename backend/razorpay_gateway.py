@@ -154,6 +154,7 @@ def pack_notes(order_id, customer, lines, shipping, test_mode):
         'name': _clean(customer.get('name'), 120),
         'email': _clean(customer.get('email'), 120),
         'phone': _clean(customer.get('phone'), 20),
+        'state': _clean(customer.get('state'), 60),
         'ship': str(shipping),
         'mode': 'test' if test_mode else 'live',
     }
@@ -182,6 +183,7 @@ def unpack_notes(notes):
         'email': notes.get('email', ''),
         'phone': notes.get('phone', ''),
         'address': _joined(notes, 'addr'),
+        'state': notes.get('state', ''),
         'shipping': int(notes.get('ship') or 0),
         'test': notes.get('mode') == 'test',
         'lines': lines,

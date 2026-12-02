@@ -16,7 +16,7 @@ async function getState(page) {
   }));
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext();
 const page = await context.newPage();
 

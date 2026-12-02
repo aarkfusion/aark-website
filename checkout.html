@@ -13,9 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/sale.css">
-<script src="assets/js/sale/saleConfig.js"></script>
-<script src="assets/js/sale/couponEngine.js"></script>
+<script src="assets/js/pricing.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <style>
@@ -342,6 +340,11 @@ button { cursor: pointer; font-family: inherit; border: none; }
   border-color: var(--teal); background: var(--teal-pale); color: var(--teal);
 }
 .upi-app-icon { font-size: 1.2rem; }
+
+/* ── TAX NOTE ── */
+.summary-legal { margin-top: 10px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+.summary-legal a { color: var(--teal); text-decoration: underline; }
+.summary-tax { margin-top: -4px; text-align: right; font-size: 0.78rem; color: var(--text-muted); }
 
 /* ── ONLINE PAYMENT (Razorpay) ── */
 #gatewayPay { display: none; margin-top: 20px; }
@@ -860,21 +863,13 @@ button { cursor: pointer; font-family: inherit; border: none; }
           <h2>Order Summary</h2>
         </div>
         <div class="co-card-body">
-          <!-- Urgency nudge: visible only when sale is live (set by JS) -->
-          <div class="co-urgency" id="coUrgency">
-            ⏰ Sale ends in <strong id="coUrgencyTimer">—</strong> — apply <strong id="coUrgencyCode"></strong> before it's gone!
-          </div>
-          <!-- Coupon input or applied badge -->
-          <div id="checkoutCouponArea"></div>
           <div class="summary-items" id="summaryItems"></div>
           <div class="summary-divider"></div>
           <div class="summary-row"><span>Subtotal</span><span id="summarySubtotal">₹0</span></div>
-          <div class="summary-row discount" id="summaryDiscountRow" style="display:none;">
-            <span>Discount</span>
-            <span class="amount" id="summaryDiscountAmt">−₹0</span>
-          </div>
           <div class="summary-row"><span>Shipping</span><span id="summaryShipping">₹0</span></div>
           <div class="summary-row total"><span>Total</span><span class="amount" id="summaryTotal">₹0</span></div>
+          <div class="summary-tax" id="summaryTax">Inclusive of GST</div>
+          <p class="summary-legal">By paying, you agree to our <a href="terms.html" target="_blank">Terms</a>, <a href="refund-policy.html" target="_blank">Returns &amp; Refunds</a> and <a href="shipping-policy.html" target="_blank">Shipping</a> policies. Sold by AARK, GSTIN 36BVRPJ6475P1ZG.</p>
           <div class="order-id-badge">
             <div class="label">Order ID</div>
             <div class="value" id="summaryOrderId">—</div>
@@ -959,8 +954,6 @@ let orderId = '';
 let qrGenerated = false;
 let customerEmail = '';
 let utrValue = '';
-let appliedCoupon = null;    // active sale coupon code or null
-let _coUrgencyTimer = null;  // interval ID for checkout urgency countdown
 const isBuyNow = new URLSearchParams(location.search).get('buynow') === '1';
 
 // ── INIT ──
@@ -972,14 +965,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   orderId = generateOrderId();
-  try { const sc = localStorage.getItem('aark_applied_coupon'); if (sc) appliedCoupon = sc; } catch(e) {}
+  try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}  // coupons retired
 
   await validateCartStock();
 
   if (cart.length === 0) return; // validateCartStock already redirected
   renderSummary();
-  renderCheckoutCoupon();
-  initCoUrgency();
   attachFormValidation();
 });
 
@@ -1056,35 +1047,15 @@ function generateOrderId() {
 // ── SUMMARY ──
 function renderSummary() {
   const subtotal = cart.reduce((s, item) => s + (Number(item.price) || 0) * item.qty, 0);
-  const comboSubtotal = cart.filter(i => i.isCombo).reduce((s,i) => s + (Number(i.price)||0)*i.qty, 0);
-
-  // Validate coupon (auto-clear if expired)
-  let couponResult = null;
-  if (appliedCoupon) {
-    couponResult = validateCoupon(appliedCoupon, subtotal, comboSubtotal);
-    if (!couponResult.valid) {
-      appliedCoupon = null;
-      try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}
-      couponResult = null;
-    }
-  }
-
-  const discountAmt = couponResult ? couponResult.discountAmount : 0;
-  const shipping    = getCartShipping(subtotal, !!couponResult);
-  grandTotal        = subtotal - discountAmt + shipping;
+  const shipping = getCartShipping(subtotal);
+  grandTotal     = subtotal + shipping;
+  const gst      = cartGst(cart, shipping);
 
   document.getElementById('summarySubtotal').textContent = `₹${subtotal.toLocaleString('en-IN')}`;
-
-  const discountRow = document.getElementById('summaryDiscountRow');
-  const discountAEl = document.getElementById('summaryDiscountAmt');
-  if (discountRow && discountAEl) {
-    if (couponResult) {
-      discountRow.style.display = '';
-      discountAEl.textContent   = `−₹${discountAmt.toLocaleString('en-IN')}`;
-    } else {
-      discountRow.style.display = 'none';
-    }
-  }
+  document.getElementById('summaryTax').textContent =
+    `Inclusive of GST ${formatINRPaise(gst.total)}` +
+    (Object.keys(gst.byRate).length > 1
+      ? ` (${Object.keys(gst.byRate).sort((a, b) => a - b).map(r => `${r}%: ${formatINRPaise(gst.byRate[r])}`).join(', ')})` : '');
 
   document.getElementById('summaryShipping').innerHTML = shipping === 0
     ? '<span class="free-shipping">Free</span>'
@@ -1110,98 +1081,13 @@ function renderSummary() {
   `).join('');
 }
 
-// ── CHECKOUT COUPON ──
 // Indian-style rupee formatting: 1470 → ₹1,470, 125000 → ₹1,25,000
 function formatINR(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
-
-function renderCheckoutCoupon() {
-  const area = document.getElementById('checkoutCouponArea');
-  if (!area) return;
-  const subtotal = cart.reduce((s, item) => s + (Number(item.price) || 0) * item.qty, 0);
-  const comboSubtotal = cart.filter(i => i.isCombo).reduce((s,i) => s + (Number(i.price)||0)*i.qty, 0);
-  const result   = appliedCoupon ? validateCoupon(appliedCoupon, subtotal, comboSubtotal) : null;
-
-  if (result && result.valid) {
-    area.innerHTML = `
-      <div class="checkout-coupon-badge">
-        <span class="ck-icon">🌸</span>
-        <div>
-          <div class="ck-label">${SALE_COUPON_CODE} applied ✓</div>
-          <div class="ck-desc">${result.badgeText}</div>
-        </div>
-        <button class="ck-remove" onclick="removeCheckoutCoupon()">Remove</button>
-      </div>`;
-  } else if (getSaleState() === 'none') {
-    area.innerHTML = '';            // no sale running — no coupon box
-  } else {
-    const saleState = getSaleState();
-    const ph = 'Enter coupon code';
-    const errMsg = result && !result.valid ? `<p class="coupon-error">${result.message}</p>` : '';
-    area.innerHTML = `
-      <div class="co-coupon-row">
-        <input class="co-coupon-input" id="checkoutCouponInput" placeholder="${ph}"
-               onkeydown="if(event.key==='Enter')applyCheckoutCoupon()">
-        <button class="co-coupon-btn" onclick="applyCheckoutCoupon()">Apply</button>
-      </div>${errMsg}`;
-  }
-}
-
-function applyCheckoutCoupon() {
-  const input = document.getElementById('checkoutCouponInput');
-  if (!input) return;
-  const code = input.value.trim();
-  if (!code) return;
-  const subtotal = cart.reduce((s, item) => s + (Number(item.price) || 0) * item.qty, 0);
-  const comboSubtotal = cart.filter(i => i.isCombo).reduce((s,i) => s + (Number(i.price)||0)*i.qty, 0);
-  const result   = validateCoupon(code, subtotal, comboSubtotal);
-  if (result.valid) {
-    appliedCoupon = code.toUpperCase();
-    try { localStorage.setItem('aark_applied_coupon', appliedCoupon); } catch(e) {}
-    renderCheckoutCoupon();
-    renderSummary();
-  } else {
-    // Show error inline without changing appliedCoupon state
-    const area = document.getElementById('checkoutCouponArea');
-    if (area) {
-      const saleState = getSaleState();
-      const ph = 'Enter coupon code';
-      area.innerHTML = `
-        <div class="co-coupon-row">
-          <input class="co-coupon-input" id="checkoutCouponInput" placeholder="${ph}"
-                 value="${escHtml(code)}" onkeydown="if(event.key==='Enter')applyCheckoutCoupon()">
-          <button class="co-coupon-btn" onclick="applyCheckoutCoupon()">Apply</button>
-        </div>
-        <p class="coupon-error">${escHtml(result.message)}</p>`;
-    }
-  }
-}
 
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function removeCheckoutCoupon() {
-  appliedCoupon = null;
-  try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}
-  renderCheckoutCoupon();
-  renderSummary();
-}
-
-// ── CHECKOUT URGENCY NUDGE ──
-function initCoUrgency() {
-  const saleState = getSaleState();
-  const nudge     = document.getElementById('coUrgency');
-  if (!nudge || saleState !== 'live') return;
-  const codeEl = document.getElementById('coUrgencyCode');
-  if (codeEl) codeEl.textContent = SALE_COUPON_CODE;
-  nudge.classList.add('visible');
-  if (_coUrgencyTimer) clearInterval(_coUrgencyTimer);
-  _coUrgencyTimer = startCountdown(
-    SALE_END,
-    function(t) { var el = document.getElementById('coUrgencyTimer'); if (el) el.textContent = t.display; },
-    function()  { clearInterval(_coUrgencyTimer); nudge.classList.remove('visible'); }
-  );
-}
 
 // ── FORM VALIDATION ──
 const validators = {
@@ -1282,9 +1168,8 @@ async function proceedToPayment() {
 
 // ── ONLINE PAYMENT (Razorpay) ──
 function gatewayAvailable() {
-  // Sale coupons are priced only in the browser, so coupon orders use manual UPI
   return !!(payConfig && payConfig.enabled && payConfig.key_id &&
-            (payConfig.mode === 'live' || forceTestPay) && !appliedCoupon);
+            (payConfig.mode === 'live' || forceTestPay));
 }
 
 function showGatewayPay() {
@@ -1358,6 +1243,7 @@ function collectCustomer() {
     email:   document.getElementById('fieldEmail').value.trim(),
     phone:   document.getElementById('fieldPhone').value.trim(),
     address: addr,
+    state:   document.getElementById('fieldState').value,
   };
 }
 
@@ -1565,6 +1451,7 @@ async function placeOrder() {
     customer_email:   customerEmail,
     customer_phone:   document.getElementById('fieldPhone').value.trim(),
     customer_address: fullAddress,
+    customer_state:   state,
     order_items:      getFormattedItems(),
     // Structured cart for server-side auto-deduction from inventory.json
     cart_items:       cart.map(i => ({ sku: i.sku, size: i.selectedSize, qty: i.qty, price: Number(i.price) || 0 })),

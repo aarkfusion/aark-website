@@ -10,6 +10,7 @@ import threading
 import html as _html
 import requests
 import razorpay_gateway as rzp
+import gst
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime
@@ -155,6 +156,7 @@ def build_owner_email(d):
     <h3 style="color: #008080; margin-top: 24px;">Order Details</h3>
     <div style="background: #f9f7f3; padding: 16px; border-radius: 4px; white-space: pre-line; color: #333;">{d['order_items']}</div>
     <p style="font-size: 20px; font-weight: bold; color: #1a1a1a; text-align: right; margin-top: 16px;">Total: &#8377;{d['order_total']}</p>
+    {d.get('_gst_html', '')}
     {_price_warning_html(d.get('_price_check'))}
 
     {_owner_payment_html(d, mailto_subject, mailto_body)}
@@ -215,6 +217,7 @@ def build_customer_email(d):
     <div style="background: #f9f7f3; padding: 16px; border-radius: 4px; white-space: pre-line; color: #333;">{d['order_items']}</div>
     <p style="font-size: 18px; font-weight: bold; color: #1a1a1a; text-align: right;">Total Paid: &#8377;{d['order_total']}</p>
     <p style="color: #666; font-size: 13px; text-align: right;">{ref_label}: {d['utr_number']}</p>
+    {d.get('_gst_html', '')}
 
     <div style="background: #fffbef; border-left: 4px solid #A37E2C; padding: 16px; margin-top: 24px; border-radius: 0 4px 4px 0;">
       <p style="margin: 0; color: #1a1a1a;"><strong>What happens next?</strong></p>
@@ -255,6 +258,16 @@ def place_order():
                 return jsonify({"error": f"Missing field: {field}"}), 400
 
         warnings = []
+
+        # GST summary for the emails (prices are GST-inclusive). Never blocks the order.
+        try:
+            items = [{'sku': i.get('sku'), 'size': i.get('size'), 'qty': int(i.get('qty') or 0),
+                      'price': float(i.get('price') or 0)} for i in (data.get('cart_items') or []) if isinstance(i, dict)]
+            sub = sum(i['qty'] * i['price'] for i in items)
+            ship = 0 if sub >= SHIPPING_FREE_AT else SHIPPING_FLAT
+            data['_gst_html'] = gst.summary_html(gst.breakdown(items, ship, data.get('customer_state')))
+        except Exception as e:
+            print(f"GST summary failed for {data.get('order_id')}: {e}")
 
         # Re-price the order against the published catalog (flags, never blocks)
         price_check = verify_order_prices(data.get('cart_items'), data.get('order_total'))
@@ -732,6 +745,10 @@ def _fulfil_paid_order(rzp_order, payment):
         'date': paid_at.strftime('%d/%m/%Y, %I:%M %p IST'), 'payment_gateway': 'razorpay',
         'payment_method': _esc(payment.get('method')),
     }
+    try:
+        d['_gst_html'] = gst.summary_html(gst.breakdown(o['lines'], o['shipping'], o['state']))
+    except Exception as e:
+        print(f'GST summary failed for {order_id}: {e}')
     tag = '[TEST] ' if o['test'] else ''
     for to, subject, body in ((OWNER_EMAIL, f"{tag}New AARK Order — {order_id} (paid online)", build_owner_email(d)),
                               (o['email'], f"{tag}Your AARK Order {order_id} — Payment Confirmed", build_customer_email(d))):

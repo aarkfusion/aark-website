@@ -1278,6 +1278,9 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
 .detail-rating span { font-size: 0.8rem; color: var(--text-muted); }
 .detail-price { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .detail-price .current { font-size: 2rem; font-weight: 600; color: var(--teal); }
+.footer-seller { margin-top: 6px; font-size: 0.72rem; opacity: 0.75; }
+.detail-origin { margin: -16px 0 20px; font-size: 0.8rem; color: var(--text-muted); }
+.detail-price .tax-note { font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.02em; }
 .detail-price .original { font-size: 1.2rem; color: var(--warm-grey); text-decoration: line-through; }
 .detail-price .save { background: #fef3f0; color: #e8533a; padding: 3px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; }
 .detail-desc { font-size: 0.9rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 24px; border-bottom: 1px solid var(--light-grey); padding-bottom: 24px; }
@@ -2237,3 +2240,14 @@ img {
 #ctx-logo-section { display: none; }
 #ctx-menu.ctx-mode-logo .ctx-card-area { display: none; }
 #ctx-menu.ctx-mode-logo #ctx-logo-section { display: block; }
+
+/* ── Cart: order summary rows (moved from the retired sale.css) ── */
+.cart-summary-rows { border-radius: 8px; overflow: hidden; margin-bottom: 6px; }
+.cart-summary-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; font-family: 'Jost', sans-serif; font-size: 0.87rem;
+}
+.cart-summary-row.row-subtotal { background: #E0F5F5; color: #1A1A1A; }
+.cart-summary-row.row-shipping { background: #FFF8D6; color: #1A1A1A; }
+.cart-summary-row.row-total    { background: #FFF0C8; color: #1A1A1A; font-weight: 700; font-size: 0.95rem; }
+.cart-tax-note { text-align: right; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; }

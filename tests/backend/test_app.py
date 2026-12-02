@@ -196,5 +196,31 @@ for k in ('RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'):
 check(c.get('/payment-config').get_json()['razorpay']['enabled'] is False, 'without keys, online payment stays off')
 check(c.post('/create-order', json={}).status_code == 503, 'create-order is unavailable without keys')
 
+# ── GST ─────────────────────────────────────────────────────────────────────
+import gst as G
+print('GST')
+check([G.rate_for(p) for p in (1570, 2470, 2625, 2626, 2770, 2970, 5970)] == [5, 5, 5, 18, 18, 18, 18],
+      'per-piece slab: 5% up to ₹2,625 incl. GST (₹2,500 taxable), 18% above')
+biz = {'gstin': '', 'state': 'Telangana'}
+b = G.breakdown([{'sku': 'A', 'size': 'M', 'qty': 2, 'price': 2100}], 0, 'Telangana', biz)
+check(b['intra'] and b['totals']['taxable'] == 4000 and b['totals']['cgst'] == 100 and b['totals']['sgst'] == 100 and b['totals']['igst'] == 0,
+      'Telangana customer: ₹4,200 incl. → ₹4,000 taxable + CGST ₹100 + SGST ₹100')
+b = G.breakdown([{'sku': 'A', 'size': 'M', 'qty': 1, 'price': 2950}], 70, 'Karnataka', biz)
+check(not b['intra'] and b['totals']['igst'] == round(2950 - 2950 / 1.18, 2) + round(70 - 70 / 1.18, 2) and b['shipping']['rate'] == 18,
+      'other state: IGST; shipping taxed at the goods rate')
+b = G.breakdown([{'sku': 'A', 'size': 'M', 'qty': 1, 'price': 1970}, {'sku': 'B', 'size': 'M', 'qty': 1, 'price': 3970}], 70, 'Delhi (NCT)', biz)
+check(set(b['by_rate']) == {5, 18} and b['shipping']['rate'] == 18 and b['place_of_supply'] == 'Delhi',
+      'mixed order: both slabs, shipping at the highest rate, "Delhi (NCT)" understood')
+check(abs(b['totals']['taxable'] + b['totals']['tax'] - b['totals']['amount']) < 0.011, 'taxable + GST adds back to the amount paid')
+check(G.seller_state({'gstin': '29ABCDE1234F1Z5', 'state': 'Telangana'}) == 'Karnataka', 'GSTIN state code wins over the state field')
+check(G.seller_state() == 'Telangana', 'business.json seller state is Telangana')
+h = G.summary_html(G.breakdown([{'sku': 'A', 'size': 'M', 'qty': 1, 'price': 2100}], 70, 'Telangana', biz), biz)
+check('CGST' in h and 'SGST' in h and 'IGST' not in h and 'All prices include GST' in h, 'email GST summary shows CGST + SGST for same-state orders')
+check('GST summary' in sent[0][2] and 'GST summary' in sent[1][2], 'online-order emails (owner + customer) include the GST summary')
+sent.clear()
+c.post('/place-order', json={**order, 'customer_state': 'Kerala', 'order_total': str(a_price + A.SHIPPING_FLAT),
+                              'cart_items': [{'sku': adult, 'size': 'M', 'qty': 1, 'price': a_price}]})
+check(sent and all('GST summary' in x[2] and 'IGST' in x[2] for x in sent), 'UPI-order emails include GST (IGST for Kerala)')
+
 print(f"\n{'All backend tests passed' if not failures else f'{failures} backend test(s) FAILED'}")
 sys.exit(1 if failures else 0)

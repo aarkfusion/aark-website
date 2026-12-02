@@ -43,7 +43,7 @@ async function openProduct(page) {
   await page.waitForTimeout(300);
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext();
 
 // ─── Suite 1: Add to Cart — Option D (buttons disabled until size picked) ─────

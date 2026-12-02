@@ -1,0 +1,22 @@
+{
+  "_note": "Seller details: used by order emails (backend/gst.py) and by scripts/build-policies.mjs, which generates the policy pages (terms, privacy, refunds, shipping, contact). Public information only: no bank details or secrets here. The GSTIN's first two digits decide the seller state (36 = Telangana).",
+  "trade_name": "AARK",
+  "legal_name": "Purnima Janjanam",
+  "business_type": "Sole proprietorship",
+  "gstin": "36BVRPJ6475P1ZG",
+  "state": "Telangana",
+  "address": "H.No. 8-3-228/223/1, Rahamathnagar, Yousufguda, Hyderabad, Telangana 500045, India",
+  "website": "https://aarkfusion.com",
+  "customer_care": {
+    "email": "sales.aarkfusion@gmail.com",
+    "phone": "+91 90001 07301",
+    "whatsapp": "919000107301"
+  },
+  "grievance_officer": {
+    "name": "Purnima Janjanam",
+    "designation": "Grievance Officer (Proprietor)",
+    "email": "aark.fusion@gmail.com",
+    "phone": "+91 90001 07301"
+  },
+  "policies_updated": "2 December 2026"
+}
