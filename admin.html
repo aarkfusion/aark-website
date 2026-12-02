@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AARK Admin — Inventory</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/img/icons/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#008080">
 <style>
   :root {
@@ -207,11 +207,11 @@ function authedFetch(path, opts = {}) {
   return fetch(BACKEND + path, opts);
 }
 
-// Scrape PRODUCT_IMAGES + CATALOG_FILES from index.html to build a SKU → thumbnail-URL
+// Scrape PRODUCT_IMAGES + CATALOG_FILES from the generated catalog to build a SKU → thumbnail-URL
 // map. Best-effort: if it fails or a SKU isn't found, the row falls back to a placeholder.
 async function loadSkuImages() {
   try {
-    const html = await (await fetch('index.html')).text();
+    const html = await (await fetch('assets/js/catalog.generated.js')).text();
     const map = {};
     // PRODUCT_IMAGES entries (preferred — multi-image override). Take the first image.
     const piBlock = html.match(/const PRODUCT_IMAGES\s*=\s*\{([\s\S]*?)\n\};/);
@@ -229,7 +229,7 @@ async function loadSkuImages() {
       let m;
       while ((m = re.exec(cfBlock[1])) !== null) {
         const sku = m[1];
-        if (!map[sku]) map[sku] = `catalog-images/${sku}_${m[2]}`;
+        if (!map[sku]) map[sku] = `assets/img/products/${sku}_${m[2]}`;
       }
     }
     skuImages = map;

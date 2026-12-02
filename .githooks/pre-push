@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Versioned pre-push hook (enabled by `npm install`, or: git config core.hooksPath .githooks)
+#  1. Block the push if the live site sold stock since your last pull (the order backend
+#     commits inventory.json / data/sales-log.json) — pull first so you don't overwrite it.
+#  2. Run the test suite.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+echo "📦 Checking for sales recorded on GitHub since your last pull…"
+if git fetch -q origin main 2>/dev/null; then
+  base=$(git merge-base HEAD origin/main)
+  if ! git diff --quiet "$base" origin/main -- inventory.json data/sales-log.json; then
+    echo "❌ inventory.json / sales log changed on GitHub (orders or admin edits)."
+    echo "   Run: git pull --rebase origin main   then push again."
+    exit 1
+  fi
+fi
+
+echo "🧪 Running tests…"
+npm test --silent
+echo "✅ All checks passed."

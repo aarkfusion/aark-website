@@ -6,15 +6,16 @@
 //   data/inventory-women.csv, -men.csv, -girls.csv, -boy.csv   ← "website inventory" sheet tabs
 //   data/price-list.csv                                         ← "Price list" sheet
 //   data/catalog-config.json                                    ← aliases, inquiry-only SKUs, rounding
-//   catalog-images/<SKU>_<n>.<ext>                              ← product photos (n = 1, 2, 3 …)
+//   assets/img/products/<SKU>_<n>.<ext>                         ← product photos (n = 1, 2, 3 …)
 //
 // Outputs:
 //   inventory.json                          ← stock per SKU/size (runtime source of truth)
-//   index.html + aark-website.html          ← the GENERATED CATALOG block (CATALOG_FILES,
-//                                             PRODUCT_IMAGES, CATALOG_SIZES, CATALOG_PRICE_BY_SIZE,
-//                                             CATALOG_FABRIC, SKU_ALIASES)
+//   prices.json                             ← price per SKU/size (the order backend re-prices against it)
+//   assets/js/catalog.generated.js          ← CATALOG_FILES, PRODUCT_IMAGES, CATALOG_SIZES,
+//                                             CATALOG_PRICE_BY_SIZE, CATALOG_FABRIC, CATALOG_TITLES,
+//                                             CATALOG_ADDED_ON, SKU_ALIASES
 //
-// Usage:  node tools/sync-catalog.mjs [--dry-run]
+// Usage:  node scripts/sync-catalog.mjs [--dry-run] [--sheet-updated <ISO time>]
 // ─────────────────────────────────────────────────────────────────────────────
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,7 +70,7 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
 // The order backend appends every sale to data/sales-log.json. Pass the time the
 // inventory sheet was last edited (Drive "modified" time) and sales after it are
 // subtracted, so re-syncing never puts sold pieces back on sale.
-//   node tools/sync-catalog.mjs --sheet-updated 2026-12-01T18:30:00Z
+//   node scripts/sync-catalog.mjs --sheet-updated 2026-12-01T18:30:00Z
 const argAt = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
 const sheetUpdated = argAt('--sheet-updated');
 const salesAfterSheet = {}; // sku → size → qty
@@ -137,7 +138,9 @@ function roundPrice(p) {
 }
 
 // ── 4. Photos ───────────────────────────────────────────────────────────────
-const imgDir = path.join(ROOT, 'catalog-images');
+const IMG_DIR = 'assets/img/products';
+const GEN_PATH = 'assets/js/catalog.generated.js';
+const imgDir = path.join(ROOT, IMG_DIR);
 const allImages = fs.readdirSync(imgDir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
 const imageAlias = Object.fromEntries(Object.entries(cfg.siteSkuAliases).map(([oldSku, newSku]) => [newSku, oldSku]));
 function imagesFor(sku) {
@@ -146,10 +149,10 @@ function imagesFor(sku) {
       .map((f) => ({ f, m: f.match(new RegExp(`^${key}_(\\d{1,2})\\.(jpe?g|png|webp)$`, 'i')) }))
       .filter((x) => x.m)
       .sort((a, b) => a.m[1] - b.m[1])
-      .map((x) => `catalog-images/${x.f}`);
+      .map((x) => `${IMG_DIR}/${x.f}`);
     if (numbered.length) return numbered;
     const legacy = allImages.find((f) => new RegExp(`^${key}_\\d{3,}\\.(jpe?g|png)$`, 'i').test(f));
-    if (legacy) return [`catalog-images/${legacy}`];
+    if (legacy) return [`${IMG_DIR}/${legacy}`];
   }
   return [];
 }
@@ -205,7 +208,7 @@ const products = []; const warnings = []; const inventory = {};
 function addProduct(sku, { inquiry }) {
   if (skip.has(sku)) return;
   const imgs = imagesFor(sku);
-  if (!imgs.length) { warnings.push(`${sku}: no photo in catalog-images/ — left off the site`); return; }
+  if (!imgs.length) { warnings.push(`${sku}: no photo in ${IMG_DIR}/ — left off the site`); return; }
   const row = sheet[sku]; const pl = priceList[sku];
   const isKid = row ? (row.tab === 'girls' || row.tab === 'boy') : /^(K|BK)/.test(sku);
   let price = null; let sizes = ADULT; let priceBySize = null;
@@ -283,7 +286,7 @@ for (const sku of ordered) {
 const ext = (p) => path.extname(p.images[0]).slice(1);
 const js = (o) => JSON.stringify(o).replace(/"/g, "'");
 const block = [
-  '// ── BEGIN GENERATED CATALOG — do not edit by hand; run `node tools/sync-catalog.mjs` ──',
+  '// ── BEGIN GENERATED CATALOG — do not edit by hand; run `npm run sync` (scripts/sync-catalog.mjs) ──',
   '// Source: data/inventory-*.csv (website inventory sheet), data/price-list.csv, data/catalog-config.json',
   'const CATALOG_FILES = [',
   ...products.map((p) => `  '${p.sku}_${p.price ?? 'na'}.${ext(p)}',`),
@@ -323,21 +326,6 @@ const block = [
   '// ── END GENERATED CATALOG ──',
 ].join('\n');
 
-const BEGIN = '// ── BEGIN GENERATED CATALOG';
-const END = '// ── END GENERATED CATALOG ──';
-function inject(html) {
-  if (html.includes(BEGIN)) {
-    const a = html.indexOf(BEGIN); const b = html.indexOf(END) + END.length;
-    return html.slice(0, a) + block + html.slice(b);
-  }
-  // First run: replace the hand-maintained CATALOG_FILES block with the generated one and
-  // drop the old PRODUCT_IMAGES block (the generated block carries both).
-  const cf = html.match(/const CATALOG_FILES\s*=\s*\[[\s\S]*?\n\];\n/);
-  const pi = html.match(/const PRODUCT_IMAGES\s*=\s*\{[\s\S]*?\n\};\n/);
-  if (!cf || !pi) throw new Error('Could not find CATALOG_FILES / PRODUCT_IMAGES blocks');
-  return html.replace(pi[0], '').replace(cf[0], block + '\n');
-}
-
 const sortSizesKey = (s) => (ADULT.includes(s) ? ADULT.indexOf(s) : 10 + ageStart(s));
 const invOut = Object.fromEntries(Object.keys(inventory).sort().map((sku) => [sku,
   Object.fromEntries(Object.entries(inventory[sku]).sort((a, b) => sortSizesKey(a[0]) - sortSizesKey(b[0])))]));
@@ -352,7 +340,7 @@ console.log('Catalog:', summary);
 if (warnings.length) console.log('\nNotes:\n  ' + warnings.join('\n  '));
 
 if (!DRY) {
-  for (const f of ['index.html', 'aark-website.html']) fs.writeFileSync(path.join(ROOT, f), inject(rd(f)));
+  fs.writeFileSync(path.join(ROOT, GEN_PATH), block + '\n');
   fs.writeFileSync(path.join(ROOT, 'inventory.json'), JSON.stringify(invOut, null, 2) + '\n');
   // prices.json — what the order backend re-prices every order against
   const pricesOut = Object.fromEntries(products.filter((p) => p.price != null).sort((a, b) => a.sku.localeCompare(b.sku))
@@ -360,7 +348,7 @@ if (!DRY) {
   fs.writeFileSync(path.join(ROOT, 'prices.json'), JSON.stringify(pricesOut) + '\n');
   const addedOut = Object.fromEntries(Object.keys(addedOn).sort().map((k) => [k, addedOn[k]]));
   fs.writeFileSync(path.join(ROOT, ADDED_PATH), JSON.stringify(addedOut, null, 1) + '\n');
-  console.log('\nWrote index.html, aark-website.html, inventory.json');
+  console.log(`\nWrote ${GEN_PATH}, inventory.json, prices.json, ${ADDED_PATH}`);
 } else {
   fs.writeFileSync('/tmp/catalog-block.js', block);
   console.log('\n(dry run) block written to /tmp/catalog-block.js');

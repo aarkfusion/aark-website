@@ -1,135 +1,78 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (and humans) working in this repository — the AARK storefront at **aarkfusion.com**.
+
+## Layout
+
+```
+index.html  checkout.html  admin.html     ← the three pages (published)
+CNAME  inventory.json  prices.json        ← published data (stock; price per SKU/size)
+assets/
+  css/site.css  css/sale.css              ← storefront styles
+  js/config.js                            ← constants, SERIES_META, COLLECTION_META
+  js/catalog.generated.js                 ← GENERATED — never hand-edit (npm run sync)
+  js/app.js                               ← products, shop, cart, pages, homepage
+  js/context-menu.js                      ← right-click menu + image protection
+  js/sale/                                ← saleConfig.js (sale switch + shipping), couponEngine.js, stickyBar.js, heroBanner.js
+  img/products/<SKU>_<n>.jpg              ← product photos (1 = front, then alternates, back last)
+  img/site/  img/icons/  img/combo/       ← hero, size guides, icons/share card, family-combo builder
+backend/                                  ← Flask order/contact/admin API (Render, root dir = backend)
+data/                                     ← sheet exports + catalog config + sales log (inputs to the sync)
+scripts/sync-catalog.mjs                  ← builds catalog.generated.js, inventory.json, prices.json
+tests/unit  tests/e2e  tests/backend      ← see Commands
+docs/  integrations/                      ← setup notes, architecture graph, Google Apps Script
+.githooks/pre-push  .github/workflows/    ← versioned hook; CI (tests) + gated Pages deploy
+```
+
+There is no build step: the pages load `assets/` directly. `aark-website.html` (old preview copy) was retired — preview with `npm run serve` (http://localhost:8080).
 
 ## Commands
 
 ```bash
-# Run the primary test suite (must pass before every push)
-node test-filters.mjs
-
-# Sync inventory from remote before pushing (run before every git push)
-python3 .claude/sync-inventory.py
-
-# Rebuild the catalog + inventory.json from the business sheets (see "Catalog sync" below)
-node tools/sync-catalog.mjs            # add --dry-run to preview
-
-# Legacy: rebuild inventory.json from the Excel file (inventry.xlsx) — superseded by sync-catalog
-node build-inventory.mjs
-
-# Playwright-based tests (require a local server running on port 8080)
-node test-back.mjs          # backend connectivity
-node test-cart-buynow.mjs   # cart + buy-now flows
-node test-navigation.mjs    # SPA hash routing / new-tab behaviour
-node test-newwindow.mjs     # right-click → open in new tab
-node test-links.js          # link integrity
+npm install                 # also enables the versioned pre-push hook (core.hooksPath .githooks)
+npm run serve               # local preview on :8080
+npm test                    # unit + backend tests (offline) — CI runs this on every push/PR
+npm run test:e2e            # Playwright flows (needs `npm run serve` in another terminal)
+npm run test:live           # includes the live Render health check
+npm run sync                # rebuild catalog from data/ (see "Catalog sync")
 ```
 
-**Pre-push protocol (enforced by hook):**
-1. `python3 .claude/sync-inventory.py` — fetches remote `inventory.json` and merges sales-driven stock reductions. If it exits non-zero, commit the updated `inventory.json` first.
-2. Push runs the full test suite automatically; the hook blocks on any failure.
+**Pre-push hook** (`.githooks/pre-push`): blocks the push if `inventory.json` / `data/sales-log.json` changed on GitHub since your last pull (orders and admin edits commit there — pull first), then runs `npm test`.
 
-## Architecture
+**Commits/pushes need the owner's explicit approval.** Pushing to `main` deploys the live site (GitHub Pages) and the backend (Render auto-deploys `backend/`).
 
-### Two parallel HTML files
+## Catalog sync (source of truth = the Google Sheets)
 
-All feature work happens in **both files simultaneously**:
-
-| File | Purpose |
-|------|---------|
-| `index.html` | Live production site (served at `aarkfusion.com`) |
-| `aark-website.html` | Development/preview mirror — an exact copy of `index.html` (`cp index.html aark-website.html` after edits) |
-
-Both files are self-contained single-page apps — all HTML, CSS, and JS in one file each. There is no build step or bundler.
-
-### SPA routing
-
-`showPage(pageId)` swaps `display` between named page `<div>`s (`#page-home`, `#page-shop`, `#page-product`, `#page-collections`, etc.) and pushes to `history`. Back/forward is handled by a `popstate` listener at the bottom of the file.
-
-### Product catalog pipeline
-
-```
-CATALOG_FILES[]          → buildProduct() → products[]
-SERIES_META{}            ↗
-PRODUCT_IMAGES{}         ↗ (multi-photo overrides)
-VARIANT_GROUPS{}         ↗ (grouping logic)
-```
-
-- **`CATALOG_FILES`** — flat list of `SKU_price.ext` filenames. Each entry creates one product object.
-- **`SERIES_META`** — keyed by 2-letter SKU prefix (`SC`, `ST`, `F0`, `SF`, `LF`, `AK`, `AL`, `CS`, `LS`, `SS`, `SH`, `LT`, `JS`, `WM`, `MK`, `KF`, `KS`, `KC`, `KJ`, `BK`). Holds series name, category, default sizes, fabric, etc. `COLLECTION_META` assigns each prefix to a shop group (`women` / `kids` / `men`).
-- **`PRODUCT_IMAGES`** — optional per-SKU override supplying multiple numbered images (`SKU_1.png`, `SKU_2.png` …). Products without an entry use the catalog filename as their single image.
-- **`VARIANT_GROUPS`** — groups multiple SKUs into one product card. The `repSku` is the card shown in the grid; the rest get `isGroupHidden: true` and are filtered out of all grid renders. Each pattern has a `name` and `imgs[]`.
-- **`SKU_TO_VARIANT_GROUP`** — reverse map built from `VARIANT_GROUPS` at startup.
-
-### Inventory and stock
-
-`inventory.json` is fetched at page load and merged into `let inventory`. `inventoryLoaded` flips to `true` once the fetch resolves; grids re-render at that point.
-
-`getAvailableStock(sku, size)` = `inventory[sku][size]` minus `getConfirmedDeductions(sku, size)`. Confirmed deductions are permanent reductions stored in `localStorage` under `aark_confirmed_deductions`; they accumulate across sessions as orders are placed.
-
-Products with `allowCart: false` (or no numeric price) route WhatsApp-only — no cart/checkout UI is shown.
-
-### Variant product detail
-
-`openProduct(id)` — for group-rep products, delegates immediately to `openVariantProduct(groupKey, addToHistory, initialSku)`.
-
-`openVariantProduct` builds the full detail page HTML inline. `initialSku` pre-selects which pattern's gallery and size availability is shown first.
-
-`switchVariant(sku, el)` — called from the swatch picker inside the detail page; rebuilds the gallery and refreshes size buttons without a full page re-render.
-
-### Card-level swatch UX (group cards only)
-
-- `buildProductCard` computes `displayPattern` = first in-stock pattern (fallback: first pattern). Card image and `cs-active` swatch reflect this.
-- `cardSwatchEnter/Leave` swap the card image and toggle `.card-so-badge` visibility based on `data-sold-out` on each swatch element.
-- `cardSwatchClick` sets `cs-active`, then calls `openVariantProduct(..., initialSku)`.
-- A group card is only marked "Sold Out" and pushed to the bottom of grids when **all** patterns are out of stock.
-
-### Sale module (`sale/`)
-
-`saleConfig.js` + `couponEngine.js` load in the `<head>` (the cart and checkout read the shipping rules and coupon logic from them). All dates, discount %, and coupon code live exclusively in `sale/saleConfig.js`. With `SALE_ENABLED = false` (current) `getSaleState()` returns `'none'`, the coupon box is hidden and no sale UI shows. To run a sale: set `SALE_ENABLED = true`, fill in the fields, and add `<script src="sale/stickyBar.js"></script>` before `</body>` if you want the countdown bar.
-
-| File | Role |
-|------|------|
-| `saleConfig.js` | Central config: `SALE_START`, `SALE_END`, `SALE_COUPON_CODE`, `SALE_DISCOUNT_PERCENT`, shipping thresholds |
-| `couponEngine.js` | `getSaleState()` → `'teaser' \| 'live' \| 'ended'`; `startCountdown()` |
-| `stickyBar.js` | Sticky top bar with countdown |
-| `heroBanner.js` | Hero section banner (teaser → live → hidden) |
-| `sale.css` | Styles for all sale UI |
-
-### Backend (`backend/app.py`)
-
-Flask app deployed on Render (`https://aark-backend-dkn9.onrender.com`). Two endpoints:
-- `POST /place-order` — validates and emails order details; referenced as `BACKEND_URL` in `index.html` and `checkout.html`.
-- `POST /contact` — contact form handler.
-
-`checkout.html` is a separate page (not part of the SPA) that handles the multi-step checkout flow, UTR payment verification, and writes confirmed deductions to `localStorage` on success.
-
-### Catalog sync (source of truth = the Google Sheets)
-
-`tools/sync-catalog.mjs` generates the catalog from:
+`scripts/sync-catalog.mjs` reads:
 - `data/inventory-{women,men,girls,boy}.csv` — tabs of the "website inventory" Google Sheet (stock per size + adult price)
 - `data/price-list.csv` — the "Price list" Google Sheet (SKU ranges → price; kids priced per age band)
 - `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), price rounding (`nearest-70`: ₹1,100 → ₹1,070)
-- `catalog-images/<SKU>_<n>.jpg` — photos (n = 1 front, then alternates, back last)
+- `data/catalog-added.json` — first-seen date per SKU (drives the New badge and Newest First); new SKUs get today's date
+- `data/sales-log.json` — every order (appended by the backend)
+- `assets/img/products/` — photos
 
-It rewrites `inventory.json` and the `BEGIN/END GENERATED CATALOG` block in **both** HTML files
-(`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `SKU_ALIASES`).
-Never hand-edit that block. Kids products carry `priceBySize`; the detail page price, cart and buy-now use `getPriceForSize()`.
+and writes `assets/js/catalog.generated.js` (`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `CATALOG_TITLES`, `CATALOG_ADDED_ON`, `SKU_ALIASES`), `inventory.json` and `prices.json`.
 
-### Storefront browsing helpers
+**Always pass `--sheet-updated <ISO time>`** (the sheet's Drive "modified" time) when syncing stock, so sales made after the sheet was edited are subtracted: `npm run sync -- --sheet-updated 2026-12-01T18:30:00Z`.
 
-- **Shop views:** `showShopGroup('women'|'kids'|'men')` (View All), `showShopWithFilter(category)` (one series), `showShopOccasion(key)` (Shop by Occasion — definitions in `OCCASIONS`). The back button restores all three via `#shop-<filter>` history states.
-- **Homepage:** the "Our Collections" carousel and marquee render from `HOME_COLLECTIONS`; the New Arrivals row shows the newest in-stock pieces.
-- **New badge / Newest First:** driven by `CATALOG_ADDED_ON` (generated from `data/catalog-added.json`); "new" = first listed within `NEW_ARRIVAL_DAYS` (60).
-- **Product names:** `CATALOG_TITLES` (generated from the price list), overridden by curated `PRODUCT_STYLE_NAMES`.
-- **Prices:** always format with `formatINR()` (₹1,470). Kids sizes use the `KIDS_AGE_SIZES` age bands; the product-page size guide shows the chart for the product's group.
+## Storefront architecture
 
-### Inventory management
+- **Routing:** single-page app. `showPage(pageId)` swaps `.page` divs; hashes `#product-<SKU>`, `#shop-<filter>`; `popstate` restores product, group, category and occasion views.
+- **Products:** `CATALOG_FILES` (`SKU_price.ext`) → `buildProduct()` with `SERIES_META` (2-letter prefix: SC ST F0 SF LF AK AL CS LS SS SH LT JS WM MK KF KS KC KJ BK), `COLLECTION_META` (group women/kids/men), `PRODUCT_IMAGES`, `VARIANT_GROUPS` (grouped cards; `repSku` shown, others `isGroupHidden`).
+- **Names:** `PRODUCT_STYLE_NAMES` (curated) > `CATALOG_TITLES` (price list) > series name.
+- **Prices:** `formatINR()` everywhere (₹1,470). Kids items carry `priceBySize`; detail price, cart and buy-now use `getPriceForSize()`.
+- **Stock:** `inventory.json` fetched at load. `getAvailableStock()` = stock − cart − `aark_confirmed_deductions` (localStorage). SKUs absent from `inventory.json` are sold out → "Request for Inquiry" (cards and detail).
+- **Shop views:** `showShopGroup('women'|'kids'|'men')`, `showShopWithFilter(category)`, `showShopOccasion(key)` (`OCCASIONS`). Filter chips are garment types scoped to the current group; on phones they open as a bottom sheet.
+- **Homepage:** carousel + marquee from `HOME_COLLECTIONS`; New Arrivals row = newest in-stock pieces.
+- **Sale module:** `assets/js/sale/saleConfig.js` — `SALE_ENABLED = false` hides the coupon box and all sale UI; shipping rules (`SHIPPING_FLAT` ₹70, free from `SHIPPING_FREE_AT` ₹2,999) always apply. To run a sale, enable it there and add `<script src="assets/js/sale/stickyBar.js"></script>` before `</body>` if you want the countdown bar.
 
-```
-inventry.xlsx  →  node build-inventory.mjs  →  inventory.json  →  committed to git  →  served statically
-```
+## Backend (`backend/app.py`, Render)
 
-`inventory.json` is the **only** source of stock truth at runtime. It maps `SKU → { size: qty }`. To update stock: edit the Excel file, run `build-inventory.mjs`, commit `inventory.json`.
+- `POST /place-order` — emails owner + customer; **re-prices the order against `prices.json`** (plus admin price overrides in `inventory.json`) and flags mismatches in the owner email (never blocks, never tells the browser); deducts stock in `inventory.json` and appends to `data/sales-log.json` via the GitHub API.
+- `POST /contact`, `POST /admin/login`, `GET/POST /admin/inventory` (admin page).
+- Env: `GMAIL_*`, `OWNER_EMAIL`, `ADMIN_PASSWORD`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, optional `PRICES_URL`, `SHIPPING_FLAT`, `SHIPPING_FREE_AT`.
 
-The `sync-inventory.py` pre-push hook ensures local `inventory.json` always reflects any sales-driven reductions that happened on the remote since the last pull.
+## Deploy
+
+- Today GitHub Pages serves the `main` branch root.
+- `.github/workflows/deploy-pages.yml` publishes only the public files (pages, `assets/`, `inventory.json`, `prices.json`, `CNAME`). To switch: Settings → Pages → Source → **GitHub Actions**, then add `push: branches: [main]` to its triggers.

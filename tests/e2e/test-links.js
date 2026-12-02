@@ -1,15 +1,20 @@
 /**
- * Link/navigation test for aark-website.html
+ * Link/navigation test for index.html (storefront)
  * Tests that right-click "Open in New Tab" resolves correctly on any origin.
  *
- * Run:  node test-links.js
+ * Run (from repo root):  node tests/e2e/test-links.js
  */
 
 const fs   = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-const html  = fs.readFileSync(path.join(__dirname, 'aark-website.html'), 'utf8');
+const ROOT  = path.join(__dirname, '..', '..');
+const html  = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// Scripts live in assets/js/ — read the ones index.html loads so code checks see them
+const jsFiles = [...html.matchAll(/<script src="(assets\/js\/[^"]+)"/g)].map(m => m[1]);
+const jsSrc   = Object.fromEntries(jsFiles.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+const allJs   = Object.values(jsSrc).join('\n');
 const dom   = new JSDOM(html, { url: 'http://localhost:8080/' });
 const doc   = dom.window.document;
 
@@ -57,17 +62,19 @@ ok(
 console.log('\n── 2. data-href values are relative hashes ────────────────────────────────');
 
 // Product cards are built dynamically by buildProductCard() — check the template source
-const buildProductCardSrc = html.match(/function buildProductCard[\s\S]*?^}/m)?.[0] || html;
+const buildProductCardSrc = allJs.match(/function buildProductCard[\s\S]*?^}/m)?.[0] || allJs;
+// Collection cards (homepage carousel) are rendered from HOME_COLLECTIONS by scBuild()
 const collectionEls = [...doc.querySelectorAll('.ace-item[data-href], .sc-card[data-href]')];
+const collectionTemplateOk = /class="sc-card[^`]*data-href="#shop-\$\{c\.filter\}"/.test(allJs);
 
 ok(
   "buildProductCard template contains data-href=\"#product-${p.sku}\"",
   buildProductCardSrc.includes('data-href="#product-${p.sku}"') ||
-  html.includes("data-href=\"#product-${p.sku}\"")
+  allJs.includes("data-href=\"#product-${p.sku}\"")
 );
 ok(
-  `Static collection items have data-href  (found ${collectionEls.length})`,
-  collectionEls.length > 0
+  `Collection cards have data-href  (static: ${collectionEls.length}, rendered from HOME_COLLECTIONS: ${collectionTemplateOk})`,
+  collectionEls.length > 0 || collectionTemplateOk
 );
 
 // Verify no product data-href has a hardcoded domain in the template
@@ -87,9 +94,7 @@ ok(
 console.log('\n── 3. resolveLink returns relative URL (no domain) ────────────────────────');
 
 // Extract resolveLink from the second <script> block
-const scripts   = [...doc.querySelectorAll('script')];
-const ctxScript = scripts.find(s => s.textContent.includes('resolveLink'));
-const srcText   = ctxScript ? ctxScript.textContent : '';
+const srcText   = Object.values(jsSrc).find(t => t.includes('resolveLink')) || '';
 
 ok(
   "resolveLink does NOT contain 'https://aarkfusion.com'",
@@ -157,10 +162,7 @@ ok(
 console.log('\n── 5. Hash router covers all data-href patterns ───────────────────────────');
 
 // Extract initFromHash source
-const mainScript = scripts.find(s =>
-  s.textContent.includes('initFromHash') && s.textContent.includes('startsWith')
-);
-const routerSrc = mainScript ? mainScript.textContent : '';
+const routerSrc = Object.values(jsSrc).find(t => t.includes('initFromHash') && t.includes('startsWith')) || '';
 
 ok("Hash router handles '#product-' prefix",  routerSrc.includes("startsWith('#product-')"));
 ok("Hash router handles '#shop-' prefix",     routerSrc.includes("startsWith('#shop-')"));

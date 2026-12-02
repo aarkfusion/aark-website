@@ -1,0 +1,33 @@
+# Runs the test suite on every push and pull request.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: pip install -r backend/requirements.txt
+      - name: Generated catalog is up to date with data/
+        run: |
+          node scripts/sync-catalog.mjs --dry-run >/dev/null
+          node scripts/sync-catalog.mjs >/dev/null
+          git diff --exit-code -- assets/js/catalog.generated.js prices.json \
+            || (echo "::error::Run 'npm run sync' and commit the result" && exit 1)
+      - run: npm test

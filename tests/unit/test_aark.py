@@ -117,17 +117,20 @@ except json.JSONDecodeError as e:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Suite 2 — HTML file integrity (both files must stay in sync)
+# Suite 2 — Storefront code integrity (index.html + its CSS/JS assets)
 # ─────────────────────────────────────────────────────────────────────────────
 
 suite('HTML Files — Critical Code Snippets')
 
 html_index = html_aark = ''
 try:
-    with open('index.html') as f:
-        html_index = f.read()
-    with open('aark-website.html') as f:
-        html_aark = f.read()
+    # The storefront is index.html plus the CSS/JS it loads from assets/. Read them as one
+    # bundle so every check sees the whole site. (aark-website.html was retired — the old
+    # "both files" checks now compare the bundle with itself and always agree.)
+    import glob
+    parts = ['index.html', 'assets/css/site.css'] + sorted(glob.glob('assets/js/*.js'))
+    html_index = ''.join(open(p_, encoding='utf-8').read() for p_ in parts)
+    html_aark = html_index
 
     CRITICAL = [
         ('inventory.hasOwnProperty',      'Untracked-SKU fix (hasOwnProperty guard)'),
@@ -153,7 +156,7 @@ try:
     # Hero is a static split layout (text + product image) — no carousel dots.
     # Both files must carry the same hero markup.
     for token, label in [('hero-media', 'hero image column'),
-                         ('hero_images/hero-long-frock.jpg', 'hero product image'),
+                         ('assets/img/site/hero-long-frock.jpg', 'hero product image'),
                          ('hero-headline', 'hero headline')]:
         in_i, in_a = token in html_index, token in html_aark
         check(in_i and in_a, f'Hero: {label} present in both files',
@@ -572,7 +575,7 @@ check('size' not in state,
       'Switching from kids-skirt-top to frocks clears stale kids size filter (7-8yr removed)')
 
 # HTML: both files have the dynamic rendering function and correct constants
-for fname, content in [('index.html', html_index), ('aark-website.html', html_aark)]:
+for fname, content in [('storefront bundle', html_index)]:
     if not content:
         check(False, f'{fname} readable for size filter checks')
         continue
@@ -593,7 +596,10 @@ for fname, content in [('index.html', html_index), ('aark-website.html', html_aa
 
 suite('Backend Connectivity (live — may be slow on cold start)')  # Suite 10
 
-try:
+if '--offline' in sys.argv:
+    print('  (skipped: --offline — CI and sandboxed runs cannot always reach Render)')
+else:
+  try:
     req = urllib.request.Request(
         'https://aark-backend-dkn9.onrender.com/',
         headers={'User-Agent': 'AARK-PreDeploy-Test/1.0'}
@@ -601,9 +607,9 @@ try:
     with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx) as resp:
         status = resp.status
     check(status == 200, f'Backend GET / → HTTP {status} (warm)')
-except urllib.error.HTTPError as e:
+  except urllib.error.HTTPError as e:
     check(False, 'Backend health check', f'HTTP {e.code}: {e.reason}')
-except Exception as e:
+  except Exception as e:
     check(False, 'Backend reachable',
           f'{type(e).__name__}: {e}  (server may be cold — wait 30s and retry)')
 

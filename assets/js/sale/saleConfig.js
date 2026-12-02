@@ -4,7 +4,7 @@
 // coupon box is hidden; the shipping rules below always apply.
 //
 // To run the next sale: set SALE_ENABLED = true, fill in the code / discount / dates,
-// and add <script src="sale/stickyBar.js"></script> before </body> in index.html,
+// and add <script src="assets/js/sale/stickyBar.js"></script> before </body> in index.html,
 // aark-website.html and checkout.html if you want the countdown bar.
 
 /* eslint-disable no-unused-vars */
