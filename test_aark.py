@@ -153,7 +153,7 @@ try:
     # Hero is a static split layout (text + product image) — no carousel dots.
     # Both files must carry the same hero markup.
     for token, label in [('hero-media', 'hero image column'),
-                         ('hero_images/7.png', 'hero product image'),
+                         ('hero_images/hero-long-frock.jpg', 'hero product image'),
                          ('hero-headline', 'hero headline')]:
         in_i, in_a = token in html_index, token in html_aark
         check(in_i and in_a, f'Hero: {label} present in both files',
