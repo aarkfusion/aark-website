@@ -46,7 +46,7 @@ npm run policies            # regenerate the policy pages from backend/business.
 ## Catalog sync (source of truth = the Google Sheets)
 
 `scripts/sync-catalog.mjs` reads:
-- `data/inventory-{women,men,girls,boy}.csv` — tabs of the "website inventory" Google Sheet (stock per size + adult price)
+- `data/inventory-{women,men,girls,boy}.csv` — tabs of the "website inventory" Google Sheet (stock per size; adult price in a `Price` column, kids prices in `Price (1-6 y)` / `Price (7-14 y)` columns)
 - `data/price-list.csv` — the "Price list" Google Sheet (SKU ranges → price; kids priced per age band)
 - `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), price rounding (`nearest-70`: ₹1,100 → ₹1,070)
 - `data/catalog-added.json` — first-seen date per SKU (drives the New badge and Newest First); new SKUs get today's date
@@ -54,6 +54,8 @@ npm run policies            # regenerate the policy pages from backend/business.
 - `assets/img/products/` — photos
 
 and writes `assets/js/catalog.generated.js` (`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `CATALOG_TITLES`, `CATALOG_ADDED_ON`, `SKU_ALIASES`), `inventory.json` and `prices.json`.
+
+**Prices:** the inventory sheet wins over `data/price-list.csv` for both adults (`Price`) and kids (the per-band `Price (…)` columns); the price list supplies product names, fabric and any band the sheet lacks. An inquiry-only SKU (photo but no sheet row) carries no price at all — it is published as `SKU_na` and shows "Request for Inquiry".
 
 **Website sales vs. the sheet:** for every sale logged since the last sync (`data/last-sync.json`), the sync compares that SKU/size in the new sheet with the previous export (git HEAD). Unchanged cell → the sheet wasn't updated for the sale → it's subtracted (and reported). Edited cell → the sheet wins. Every SKU on the sheet is sellable (0 stock = sold out); SKUs with a photo but not on the sheet become "Request for Inquiry" automatically. XXXL appears on a product only when it has stock.
 

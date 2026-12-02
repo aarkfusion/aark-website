@@ -55,15 +55,20 @@ const sheet = {}; // sku → { tab, stock: {size: qty}, sizes: [...], price }
 for (const tab of ['women', 'men', 'girls', 'boy']) {
   const rows = parseCsv(rd(`data/inventory-${tab}.csv`));
   const header = rows[0];
-  const sizeCols = header.slice(1).filter((h) => !/^(total|price)$/i.test(h));
+  const sizeCols = header.slice(1).filter((h) => !/^(total|price)/i.test(h));
   const priceIdx = header.findIndex((h) => /^price$/i.test(h));
+  // Kids tabs price per age band in their own columns: "Price (1-6 y)", "Price (7-14 y)"
+  const bandCols = header.map((h, i) => ({ h, i })).filter(({ h }) => /^price/i.test(h) && /\d+\s*-\s*\d+/.test(h))
+    .map(({ h, i }) => { const m = h.match(/(\d+)\s*-\s*(\d+)/); return { lo: +m[1], hi: +m[2], i }; });
   for (const r of rows.slice(1)) {
     const sku = r[0].toUpperCase();
     if (!sku) continue;
     const stock = {};
     sizeCols.forEach((h, i) => { stock[normSize(h)] = parseInt(r[i + 1] || '0', 10) || 0; });
     const price = priceIdx > 0 ? parseInt(r[priceIdx] || '', 10) : NaN;
-    sheet[sku] = { tab, stock, sizes: sizeCols.map(normSize), price: Number.isFinite(price) ? price : null };
+    const bands = bandCols.map(({ lo, hi, i }) => ({ lo, hi, price: parseInt(r[i] || '', 10) }))
+      .filter((b) => Number.isFinite(b.price));
+    sheet[sku] = { tab, stock, sizes: sizeCols.map(normSize), price: Number.isFinite(price) ? price : null, bands };
   }
 }
 
@@ -82,7 +87,7 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
   let text = '';
   try { text = execSync(`git show HEAD:data/inventory-${tab}.csv`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { continue; }
   const rows = parseCsv(text); const header = rows[0] || [];
-  const cols = header.slice(1).filter((h) => !/^(total|price)$/i.test(h));
+  const cols = header.slice(1).filter((h) => !/^(total|price)/i.test(h));
   for (const r of rows.slice(1)) {
     prevSheet[r[0].toUpperCase()] = Object.fromEntries(cols.map((h, i) => [normSize(h), parseInt(r[i + 1] || '0', 10) || 0]));
   }
@@ -231,8 +236,8 @@ function addProduct(sku, { inquiry }) {
     if (row?.tab === 'men' || sku.startsWith('MK')) sizes = sizes.filter((s) => s !== 'XS' || (row?.stock.XS || 0) > 0); // men's chart starts at S
     price = roundPrice(row?.price ?? pl?.adult ?? NaN);
     if (!Number.isFinite(price)) price = null;
-  } else if (pl?.bands?.length) {
-    const bands = [...pl.bands].sort((a, b) => a.lo - b.lo);
+  } else if (row?.bands?.length || pl?.bands?.length) {
+    const bands = [...(row?.bands?.length ? row.bands : pl.bands)].sort((a, b) => a.lo - b.lo);
     const colSizes = row ? row.sizes : (sku.startsWith('BK') ? ['1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr'] : ['Newborn', '1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr', '11-12yr', '13-14yr']);
     const bandFor = (s) => { const a = ageStart(s); return bands.find((b) => a >= (b.lo === 1 ? 0 : b.lo) && a < b.hi) || null; };
     sizes = colSizes.filter((s) => {
@@ -249,6 +254,9 @@ function addProduct(sku, { inquiry }) {
   } else {
     sizes = row ? row.sizes.filter((s) => s !== 'Newborn' || row.stock[s] > 0) : ['1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr'];
   }
+  // Inquiry-only items (photo but no row on the sheet) have no stock, so they carry no
+  // price: the card and detail page show "Request for Inquiry" instead of a buyable price.
+  if (inquiry) { price = null; priceBySize = null; }
   if (!inquiry && price == null) warnings.push(`${sku}: in stock but no price — shown as "Price on request"`);
   products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry });
   if (!inquiry && row) {
