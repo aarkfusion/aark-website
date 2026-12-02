@@ -223,6 +223,17 @@ const CATALOG_FILES = [
   'F007_1970.jpg',
   'LF001_2770.jpg',
   'CS001_1770.jpg',
+  'KT003_570.jpg',
+  'SC035_870.jpg',
+  'KT002_570.jpg',
+  'LS007_1370.jpg',
+  'SC034_970.jpg',
+  'KT001_570.jpg',
+  'LS006_1470.jpg',
+  'ST032_770.jpg',
+  'SC032_970.jpg',
+  'F048_1570.jpg',
+  'CS025_1770.jpg',
 ];
 
 const PRODUCT_IMAGES = {
@@ -448,6 +459,17 @@ const PRODUCT_IMAGES = {
   F007: ['assets/img/products/F007_1.jpg'],
   LF001: ['assets/img/products/LF001_1.jpg','assets/img/products/LF001_2.jpg'],
   CS001: ['assets/img/products/CS001_1.jpg'],
+  KT003: ['assets/img/products/KT003_1.jpg'],
+  SC035: ['assets/img/products/SC035_1.jpg'],
+  KT002: ['assets/img/products/KT002_1.jpg'],
+  LS007: ['assets/img/products/LS007_1.jpg'],
+  SC034: ['assets/img/products/SC034_1.jpg'],
+  KT001: ['assets/img/products/KT001_1.jpg'],
+  LS006: ['assets/img/products/LS006_1.jpg'],
+  ST032: ['assets/img/products/ST032_1.jpg'],
+  SC032: ['assets/img/products/SC032_1.jpg'],
+  F048: ['assets/img/products/F048_1.jpg'],
+  CS025: ['assets/img/products/CS025_1.jpg'],
 };
 
 // Per-SKU size list (sheet columns) — overrides SERIES_META.sizes
@@ -674,6 +696,17 @@ const CATALOG_SIZES = {
   F007: ['XS','S','M','L','XL','XXL'],
   LF001: ['XS','S','M','L','XL','XXL','XXXL'],
   CS001: ['XS','S','M','L','XL','XXL'],
+  KT003: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  SC035: ['XS','S','M','L','XL','XXL'],
+  KT002: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  LS007: ['XS','S','M','L','XL','XXL'],
+  SC034: ['XS','S','M','L','XL','XXL'],
+  KT001: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  LS006: ['XS','S','M','L','XL','XXL'],
+  ST032: ['XS','S','M','L','XL','XXL'],
+  SC032: ['XS','S','M','L','XL','XXL'],
+  F048: ['XS','S','M','L','XL','XXL'],
+  CS025: ['XS','S','M','L','XL','XXL'],
 };
 
 // Kids items priced by age band: { size: price }
@@ -715,6 +748,9 @@ const CATALOG_PRICE_BY_SIZE = {
   KCS002: {'1-2yr':970,'3-4yr':970,'5-6yr':970,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KST001: {'1-2yr':1170,'3-4yr':1170,'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF001: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  KT003: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':570,'9-10yr':570,'11-12yr':570,'13-14yr':570},
+  KT002: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':570,'9-10yr':570,'11-12yr':570,'13-14yr':570},
+  KT001: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':570,'9-10yr':570,'11-12yr':570,'13-14yr':570},
 };
 
 // Fabric from the price-list product name (falls back to SERIES_META.fabric)
@@ -1314,6 +1350,17 @@ const CATALOG_ADDED_ON = {
   F007: '2026-12-01',
   LF001: '2026-12-01',
   CS001: '2026-12-01',
+  KT003: '2026-12-02',
+  SC035: '2026-12-02',
+  KT002: '2026-12-02',
+  LS007: '2026-12-02',
+  SC034: '2026-12-02',
+  KT001: '2026-12-02',
+  LS006: '2026-12-02',
+  ST032: '2026-12-02',
+  SC032: '2026-12-02',
+  F048: '2026-12-02',
+  CS025: '2026-12-02',
 };
 
 // Old product codes → current codes, so old shared links (#product-F0002) still open

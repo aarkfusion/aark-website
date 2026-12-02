@@ -541,9 +541,16 @@ function buildProductCard(p) {
     ? `<button class="product-action-btn add-cart" onclick="addToCart(${p.id})" title="Add to Cart">Add to Cart</button>`
     : '';
   const productUrl = `https://aarkfusion.com/#product-${p.sku}`;
-  const whatsappButtonHTML = cartEnabled
-    ? `<a class="product-action-btn whatsapp" href="${buildWhatsAppHref(`Hi! I'm interested in ${p.name} (${p.sku}) priced at ${getProductPriceLabel(p)}.\n\nView it here: ${productUrl}`)}" target="_blank" title="WhatsApp">${WA_ICON}</a>`
-    : `<a class="product-action-btn whatsapp" style="flex:1;" href="${buildWhatsAppHref(`Hi! I'm interested in ${p.name} (${p.sku}). Please share the price and ordering details.\n\nView it here: ${productUrl}`)}" target="_blank" title="WhatsApp">${WA_ICON} WhatsApp</a>`;
+  // Three cases: buyable (icon next to Add to Cart), out of stock (full-width "Enquire",
+  // since there is no Add to Cart beside it), and price-on-request (full-width "WhatsApp").
+  const waMessage = !cartEnabled
+    ? `Hi! I'm interested in ${p.name} (${p.sku}). Please share the price and ordering details.\n\nView it here: ${productUrl}`
+    : isSoldOut
+      ? `Hi AARK! I'd like to enquire about ${p.name} (${p.sku}). Is it available to order?\n\nView it here: ${productUrl}`
+      : `Hi! I'm interested in ${p.name} (${p.sku}) priced at ${getProductPriceLabel(p)}.\n\nView it here: ${productUrl}`;
+  const whatsappButtonHTML = cartEnabled && !isSoldOut
+    ? `<a class="product-action-btn whatsapp" href="${buildWhatsAppHref(waMessage)}" target="_blank" title="WhatsApp">${WA_ICON}</a>`
+    : `<a class="product-action-btn whatsapp" style="flex:1;" href="${buildWhatsAppHref(waMessage)}" target="_blank" title="${isSoldOut ? 'Enquire on WhatsApp' : 'WhatsApp'}">${WA_ICON} ${isSoldOut ? 'Enquire' : 'WhatsApp'}</a>`;
   return `
   <div class="product-card${isSoldOut ? ' soldout' : ''}" data-href="#product-${p.sku}" onclick="openProduct(${p.id})">
     <div class="product-img-wrap">
