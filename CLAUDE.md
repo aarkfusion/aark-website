@@ -11,7 +11,10 @@ node test-filters.mjs
 # Sync inventory from remote before pushing (run before every git push)
 python3 .claude/sync-inventory.py
 
-# Rebuild inventory.json from the Excel file (inventry.xlsx)
+# Rebuild the catalog + inventory.json from the business sheets (see "Catalog sync" below)
+node tools/sync-catalog.mjs            # add --dry-run to preview
+
+# Legacy: rebuild inventory.json from the Excel file (inventry.xlsx) — superseded by sync-catalog
 node build-inventory.mjs
 
 # Playwright-based tests (require a local server running on port 8080)
@@ -53,7 +56,7 @@ VARIANT_GROUPS{}         ↗ (grouping logic)
 ```
 
 - **`CATALOG_FILES`** — flat list of `SKU_price.ext` filenames. Each entry creates one product object.
-- **`SERIES_META`** — keyed by 2-letter prefix (`SC`, `ST`, `F0`, `KF`). Holds series name, category, sizes, fabric, etc.
+- **`SERIES_META`** — keyed by 2-letter SKU prefix (`SC`, `ST`, `F0`, `SF`, `LF`, `AK`, `AL`, `CS`, `LS`, `SS`, `SH`, `LT`, `JS`, `WM`, `MK`, `KF`, `KS`, `KC`, `KJ`, `BK`). Holds series name, category, default sizes, fabric, etc. `COLLECTION_META` assigns each prefix to a shop group (`women` / `kids` / `men`).
 - **`PRODUCT_IMAGES`** — optional per-SKU override supplying multiple numbered images (`SKU_1.png`, `SKU_2.png` …). Products without an entry use the catalog filename as their single image.
 - **`VARIANT_GROUPS`** — groups multiple SKUs into one product card. The `repSku` is the card shown in the grid; the rest get `isGroupHidden: true` and are filtered out of all grid renders. Each pattern has a `name` and `imgs[]`.
 - **`SKU_TO_VARIANT_GROUP`** — reverse map built from `VARIANT_GROUPS` at startup.
@@ -100,6 +103,18 @@ Flask app deployed on Render (`https://aark-backend-dkn9.onrender.com`). Two end
 - `POST /contact` — contact form handler.
 
 `checkout.html` is a separate page (not part of the SPA) that handles the multi-step checkout flow, UTR payment verification, and writes confirmed deductions to `localStorage` on success.
+
+### Catalog sync (source of truth = the Google Sheets)
+
+`tools/sync-catalog.mjs` generates the catalog from:
+- `data/inventory-{women,men,girls,boy}.csv` — tabs of the "website inventory" Google Sheet (stock per size + adult price)
+- `data/price-list.csv` — the "Price list" Google Sheet (SKU ranges → price; kids priced per age band)
+- `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), price rounding (`nearest-70`: ₹1,100 → ₹1,070)
+- `catalog-images/<SKU>_<n>.jpg` — photos (n = 1 front, then alternates, back last)
+
+It rewrites `inventory.json` and the `BEGIN/END GENERATED CATALOG` block in **both** HTML files
+(`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `SKU_ALIASES`).
+Never hand-edit that block. Kids products carry `priceBySize`; the detail page price, cart and buy-now use `getPriceForSize()`.
 
 ### Inventory management
 

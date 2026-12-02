@@ -156,13 +156,21 @@ const SERIES_NAMES = {
   ST: 'The Alpa Series (Fusion Tops)',
   F0: 'The Ananta Series (Frocks)',
   KS: 'The Aira Series (Kids Skirt & Top)',
-  KF: 'Legacy Aira Frock',
+  KF: 'The Kids Frock Series (Kids Frocks)',
   AK: 'The Anarkali Series (Anarkali)',
   AL: 'The A-Line Series (A-Line Dress)',
   JS: 'The Jumpsuit Series (Jumpsuit)',
   LT: 'The Long Top Series (Long Top)',
   SF: 'The Ananta Series (Frocks)',
   SH: 'The Shrug Series (Shrug)',
+  LF: 'The Long Frock Series (Long Frocks)',
+  CS: 'The Co-ord Set Series (Co-ord Sets)',
+  LS: 'The Skirt Series (Long Skirts)',
+  SS: 'The Skirt Series (Skirts)',
+  WM: 'The Mini Kurti Series (Mini Kurti)',
+  MK: "The Men's Kurta Series (Men's Kurtas)",
+  KC: 'The Kids Co-ord Series (Kids Co-ord Sets)',
+  BK: 'The Boys Kurta Series (Boys Kurtas)',
 };
 
 const STORAGE_KEY = 'aark_admin_pw';
@@ -332,6 +340,8 @@ function sortSizes(keys) {
     if (ia !== -1 && ib !== -1) return ia - ib;
     if (ia !== -1) return -1;
     if (ib !== -1) return 1;
+    if (a === 'Newborn') return -1;
+    if (b === 'Newborn') return 1;
     const na = parseInt(a, 10);
     const nb = parseInt(b, 10);
     if (!isNaN(na) && !isNaN(nb)) return na - nb;
