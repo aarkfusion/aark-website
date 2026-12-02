@@ -16,4 +16,4 @@ const SALE_COMBO_DISCOUNT_PERCENT = 0;   // combo items
 const SALE_START            = new Date('2000-01-01T00:00:00+05:30');
 const SALE_END              = new Date('2000-01-01T00:00:00+05:30');
 const SHIPPING_FLAT         = 70;    // ₹70 flat when below free-shipping threshold
-const SHIPPING_FREE_AT      = 2998;  // cart subtotal ≥ ₹2,998 → free shipping
+const SHIPPING_FREE_AT      = 2999;  // cart subtotal ≥ ₹2,999 → free shipping (matches site text)

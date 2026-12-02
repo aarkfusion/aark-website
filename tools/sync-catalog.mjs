@@ -65,6 +65,29 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
   }
 }
 
+// ── 1b. Sales since the sheet was last edited ───────────────────────────────
+// The order backend appends every sale to data/sales-log.json. Pass the time the
+// inventory sheet was last edited (Drive "modified" time) and sales after it are
+// subtracted, so re-syncing never puts sold pieces back on sale.
+//   node tools/sync-catalog.mjs --sheet-updated 2026-12-01T18:30:00Z
+const argAt = (flag) => { const i = process.argv.indexOf(flag); return i > 0 ? process.argv[i + 1] : null; };
+const sheetUpdated = argAt('--sheet-updated');
+const salesAfterSheet = {}; // sku → size → qty
+if (sheetUpdated) {
+  const cutoff = Date.parse(sheetUpdated);
+  if (Number.isNaN(cutoff)) throw new Error(`--sheet-updated: cannot read "${sheetUpdated}"`);
+  const log = fs.existsSync(path.join(ROOT, 'data/sales-log.json')) ? JSON.parse(rd('data/sales-log.json')) : [];
+  for (const sale of log) {
+    if (Date.parse(sale.at) <= cutoff) continue;
+    for (const it of sale.items || []) {
+      ((salesAfterSheet[it.sku] ||= {})[it.size] ||= 0);
+      salesAfterSheet[it.sku][it.size] += Number(it.qty) || 0;
+    }
+  }
+} else if (!process.argv.includes('--dry-run')) {
+  console.log('Note: no --sheet-updated given — sales logged since the sheet was edited are NOT subtracted.');
+}
+
 // ── 2. Price list (SKU ranges like "SC001-12, 20-23, SF012" or "MK001-MK005") ─
 function expandCodes(spec) {
   const out = [];
@@ -211,7 +234,11 @@ function addProduct(sku, { inquiry }) {
   if (!inquiry && price == null) warnings.push(`${sku}: in stock but no price — shown as "Price on request"`);
   products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry });
   if (!inquiry && row) {
-    inventory[sku] = Object.fromEntries(sizes.map((s) => [s, row.stock[s] || 0]));
+    inventory[sku] = Object.fromEntries(sizes.map((s) => {
+      const sold = (salesAfterSheet[sku] || {})[s] || 0;
+      if (sold) warnings.push(`${sku} ${s}: ${sold} sold after the sheet was edited — subtracted`);
+      return [s, Math.max(0, (row.stock[s] || 0) - sold)];
+    }));
   }
 }
 
@@ -327,6 +354,10 @@ if (warnings.length) console.log('\nNotes:\n  ' + warnings.join('\n  '));
 if (!DRY) {
   for (const f of ['index.html', 'aark-website.html']) fs.writeFileSync(path.join(ROOT, f), inject(rd(f)));
   fs.writeFileSync(path.join(ROOT, 'inventory.json'), JSON.stringify(invOut, null, 2) + '\n');
+  // prices.json — what the order backend re-prices every order against
+  const pricesOut = Object.fromEntries(products.filter((p) => p.price != null).sort((a, b) => a.sku.localeCompare(b.sku))
+    .map((p) => [p.sku, Object.fromEntries(p.sizes.map((s) => [s, p.priceBySize ? p.priceBySize[s] : p.price]))]));
+  fs.writeFileSync(path.join(ROOT, 'prices.json'), JSON.stringify(pricesOut) + '\n');
   const addedOut = Object.fromEntries(Object.keys(addedOn).sort().map((k) => [k, addedOn[k]]));
   fs.writeFileSync(path.join(ROOT, ADDED_PATH), JSON.stringify(addedOut, null, 1) + '\n');
   console.log('\nWrote index.html, aark-website.html, inventory.json');

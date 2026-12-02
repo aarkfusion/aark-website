@@ -26,6 +26,14 @@ GITHUB_TOKEN   = os.getenv('GITHUB_TOKEN')
 GITHUB_REPO    = os.getenv('GITHUB_REPO', 'aarkfusion/aark-website')
 GITHUB_BRANCH  = os.getenv('GITHUB_BRANCH', 'main')
 INVENTORY_PATH = 'inventory.json'
+SALES_LOG_PATH = 'data/sales-log.json'
+
+# Server-side price check. tools/sync-catalog.mjs publishes prices.json next to
+# inventory.json ({sku: {size: price}}); every order is re-priced against it and
+# any mismatch is flagged in the owner email. Orders are never blocked by this.
+PRICES_URL       = os.getenv('PRICES_URL', 'https://aarkfusion.com/prices.json')
+SHIPPING_FLAT    = int(os.getenv('SHIPPING_FLAT', '70'))
+SHIPPING_FREE_AT = int(os.getenv('SHIPPING_FREE_AT', '2999'))
 
 
 def send_email(to_email, subject, html_body):
@@ -37,6 +45,78 @@ def send_email(to_email, subject, html_body):
     with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
         server.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
         server.sendmail(GMAIL_ADDRESS, to_email, msg.as_string())
+
+
+def _fetch_prices():
+    r = requests.get(PRICES_URL, timeout=10, headers={'Cache-Control': 'no-cache'})
+    r.raise_for_status()
+    return r.json()
+
+
+def verify_order_prices(cart_items, order_total, prices=None):
+    """Re-price the order from the published catalog.
+
+    Returns {'checked': bool, 'issues': [str], 'expected_total': int|None}.
+    Never raises — a failure to check is reported as an issue, not an error.
+    """
+    result = {'checked': False, 'issues': [], 'expected_total': None}
+    if not isinstance(cart_items, list) or not cart_items:
+        result['issues'].append('No itemised cart was sent, so prices could not be checked.')
+        return result
+    try:
+        prices = prices if prices is not None else _fetch_prices()
+    except Exception as e:
+        result['issues'].append(f'Could not load prices.json to check prices ({e}).')
+        return result
+
+    # Admin-page price edits live in inventory.json as {sku: {..., "price": N}} and win on the site
+    overrides = {}
+    try:
+        inv, _ = _github_get_inventory()
+        overrides = {k: v['price'] for k, v in inv.items() if isinstance(v, dict) and isinstance(v.get('price'), (int, float))}
+    except Exception:
+        pass
+
+    expected_subtotal = 0
+    for item in cart_items:
+        sku  = (item or {}).get('sku')
+        size = (item or {}).get('size')
+        qty  = (item or {}).get('qty') or 0
+        sent = (item or {}).get('price')
+        row  = prices.get(sku) if isinstance(prices, dict) else None
+        catalog_price = row.get(size) if isinstance(row, dict) else None
+        if sku in overrides:
+            catalog_price = overrides[sku]
+        if catalog_price is None:
+            result['issues'].append(f'{sku} ({size}): not in the price list — check this line by hand.')
+            continue
+        expected_subtotal += int(catalog_price) * int(qty)
+        if sent is not None and int(round(float(sent))) != int(catalog_price):
+            result['issues'].append(f'{sku} ({size}): customer was charged Rs.{sent}, catalog price is Rs.{catalog_price}.')
+
+    shipping = 0 if expected_subtotal >= SHIPPING_FREE_AT else SHIPPING_FLAT
+    expected_total = expected_subtotal + shipping
+    result['expected_total'] = expected_total
+    try:
+        paid = int(round(float(str(order_total).replace(',', ''))))
+        if paid < expected_total:
+            result['issues'].append(f'Order total Rs.{paid} is LOWER than the catalog total Rs.{expected_total} (incl. shipping).')
+    except (TypeError, ValueError):
+        result['issues'].append(f'Order total "{order_total}" could not be read.')
+    result['checked'] = True
+    return result
+
+
+def _price_warning_html(check):
+    if not check or not check.get('issues'):
+        return ''
+    items = ''.join(f'<li style="margin:4px 0;">{i}</li>' for i in check['issues'])
+    exp = f"<p style='margin:8px 0 0;'>Catalog total for this order: <b>&#8377;{check['expected_total']}</b></p>" if check.get('expected_total') else ''
+    return f"""
+    <div style="margin-top: 24px; padding: 16px 20px; background: #fdecea; border-left: 4px solid #c0392b; border-radius: 6px; color: #7b1d14;">
+      <p style="margin: 0 0 8px; font-weight: bold;">&#9888; Price check: please verify before confirming</p>
+      <ul style="margin: 0; padding-left: 18px;">{items}</ul>{exp}
+    </div>"""
 
 
 def build_owner_email(d):
@@ -72,6 +152,7 @@ def build_owner_email(d):
     <h3 style="color: #008080; margin-top: 24px;">Order Details</h3>
     <div style="background: #f9f7f3; padding: 16px; border-radius: 4px; white-space: pre-line; color: #333;">{d['order_items']}</div>
     <p style="font-size: 20px; font-weight: bold; color: #1a1a1a; text-align: right; margin-top: 16px;">Total: &#8377;{d['order_total']}</p>
+    {_price_warning_html(d.get('_price_check'))}
 
     <h3 style="color: #008080; margin-top: 24px;">Payment Reference (UTR)</h3>
     <div style="background: #1a1a1a; color: #c4a050; padding: 16px; border-radius: 4px; font-size: 20px; text-align: center; letter-spacing: 4px; font-family: monospace;">{d['utr_number']}</div>
@@ -152,6 +233,13 @@ def place_order():
 
         warnings = []
 
+        # Re-price the order against the published catalog (flags, never blocks)
+        price_check = verify_order_prices(data.get('cart_items'), data.get('order_total'))
+        data['_price_check'] = price_check
+        if price_check['issues']:
+            # Owner-only: shown in the owner email, not returned to the browser
+            print(f"PRICE CHECK {data.get('order_id')}: {price_check['issues']}")
+
         # Email to owner
         try:
             owner_subject = f"New AARK Order — {data['order_id']}"
@@ -178,6 +266,10 @@ def place_order():
         cart_items = data.get('cart_items')
         if cart_items:
             ok, detail = _deduct_inventory_for_order(cart_items, data['order_id'])
+            log_ok, log_detail = _append_sales_log(cart_items, data['order_id'])
+            if not log_ok:
+                warnings.append(f"Sales log update failed: {log_detail}")
+                print(f"ERROR appending sales log: {log_detail}")
             if not ok:
                 warnings.append(f"Inventory auto-deduct failed: {detail}")
                 print(f"ERROR auto-deducting inventory: {detail}")
@@ -352,6 +444,48 @@ def _github_put_inventory(new_inventory, sha, commit_message):
         return None  # caller will surface a conflict message
     r.raise_for_status()
     return r.json().get('content', {}).get('sha')
+
+
+def _append_sales_log(cart_items, order_id):
+    """Append this order's lines to data/sales-log.json on GitHub.
+
+    tools/sync-catalog.mjs subtracts sales logged after the inventory sheet was last
+    edited, so re-syncing from the sheet never puts sold pieces back on sale.
+    Returns (ok, detail); never raises.
+    """
+    url = f'https://api.github.com/repos/{GITHUB_REPO}/contents/{SALES_LOG_PATH}'
+    entry = {
+        'order_id': order_id,
+        'at': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'items': [{'sku': i.get('sku'), 'size': i.get('size'), 'qty': i.get('qty')}
+                  for i in cart_items if isinstance(i, dict) and i.get('sku')],
+    }
+    for _ in range(3):
+        try:
+            r = requests.get(url, headers=_github_headers(), params={'ref': GITHUB_BRANCH}, timeout=15)
+            if r.status_code == 404:
+                log, sha = [], None
+            else:
+                r.raise_for_status()
+                payload = r.json()
+                log = json.loads(base64.b64decode(payload.get('content', '')).decode('utf-8') or '[]')
+                sha = payload.get('sha')
+            log.append(entry)
+            body = {
+                'message': f'Sales log: order {order_id}',
+                'content': base64.b64encode((json.dumps(log, indent=1) + '\n').encode('utf-8')).decode('ascii'),
+                'branch': GITHUB_BRANCH,
+            }
+            if sha:
+                body['sha'] = sha
+            put = requests.put(url, headers=_github_headers(), json=body, timeout=20)
+            if put.status_code == 409:
+                continue
+            put.raise_for_status()
+            return True, 'ok'
+        except Exception as e:
+            return False, str(e)
+    return False, 'GitHub conflict after 3 retries'
 
 
 def _deduct_inventory_for_order(cart_items, order_id):
