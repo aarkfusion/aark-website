@@ -5297,8 +5297,8 @@ function buildProductCard(p) {
       isSoldOut = false;
     }
   } else {
-    isSoldOut = inventoryLoaded && inventory.hasOwnProperty(p.sku) &&
-      p.sizes.every(s => getAvailableStock(p.sku, s) === 0);
+    // Untracked SKUs (inquiry-only pieces with no stock row) count as sold out → "Request for Inquiry"
+    isSoldOut = isFullySoldOut(p, true);
   }
 
   const cardImg      = displayPattern ? displayPattern.imgs[0] : p.image;
