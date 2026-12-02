@@ -242,7 +242,8 @@ button { cursor: pointer; font-family: inherit; border: none; }
 .btn-outline:hover { background: var(--teal); color: white; }
 
 /* ── ORDER SUMMARY (right col) ── */
-.co-summary-col { grid-area: summary; position: sticky; top: 80px; }
+.co-summary-col { grid-area: summary; position: sticky; top: 80px; min-width: 0; }
+.co-form-col { min-width: 0; }
 .summary-items { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
 .summary-item {
   display: flex; gap: 12px; align-items: flex-start;
@@ -501,7 +502,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
 /* ── RESPONSIVE ── */
 @media (max-width: 900px) {
   .co-wrap {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);   /* minmax stops wide content from pushing past the screen */
     grid-template-areas:
       "summary"
       "form";
@@ -813,7 +814,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
         <div class="co-card-body">
           <!-- Urgency nudge: visible only when sale is live (set by JS) -->
           <div class="co-urgency" id="coUrgency">
-            ⏰ Sale ends in <strong id="coUrgencyTimer">—</strong> — apply <strong>MOM26</strong> before it's gone!
+            ⏰ Sale ends in <strong id="coUrgencyTimer">—</strong> — apply <strong id="coUrgencyCode"></strong> before it's gone!
           </div>
           <!-- Coupon input or applied badge -->
           <div id="checkoutCouponArea"></div>
@@ -821,7 +822,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
           <div class="summary-divider"></div>
           <div class="summary-row"><span>Subtotal</span><span id="summarySubtotal">₹0</span></div>
           <div class="summary-row discount" id="summaryDiscountRow" style="display:none;">
-            <span>Discount (MOM26)</span>
+            <span>Discount</span>
             <span class="amount" id="summaryDiscountAmt">−₹0</span>
           </div>
           <div class="summary-row"><span>Shipping</span><span id="summaryShipping">₹0</span></div>
@@ -897,7 +898,7 @@ let orderId = '';
 let qrGenerated = false;
 let customerEmail = '';
 let utrValue = '';
-let appliedCoupon = null;    // 'MOM26' or null
+let appliedCoupon = null;    // active sale coupon code or null
 let _coUrgencyTimer = null;  // interval ID for checkout urgency countdown
 const isBuyNow = new URLSearchParams(location.search).get('buynow') === '1';
 
@@ -1026,11 +1027,11 @@ function renderSummary() {
 
   document.getElementById('summaryShipping').innerHTML = shipping === 0
     ? '<span class="free-shipping">Free</span>'
-    : `₹${shipping}`;
+    : formatINR(shipping);
   document.getElementById('summaryTotal').textContent      = `₹${grandTotal.toLocaleString('en-IN')}`;
   document.getElementById('summaryOrderId').textContent    = orderId;
-  document.getElementById('displayAmount').textContent     = `₹${grandTotal}`;
-  document.getElementById('instructAmt').textContent       = `₹${grandTotal}`;
+  document.getElementById('displayAmount').textContent     = formatINR(grandTotal);
+  document.getElementById('instructAmt').textContent       = formatINR(grandTotal);
 
   const container = document.getElementById('summaryItems');
   container.innerHTML = cart.map(item => `
@@ -1041,13 +1042,16 @@ function renderSummary() {
       <div class="summary-item-info">
         <div class="summary-item-name">${item.name}</div>
         <div class="summary-item-meta">${item.sku} · Size: ${item.selectedSize || '—'} · Qty: ${item.qty}</div>
-        <div class="summary-item-price">₹${(Number(item.price) || 0) * item.qty}</div>
+        <div class="summary-item-price">${formatINR((Number(item.price) || 0) * item.qty)}</div>
       </div>
     </div>
   `).join('');
 }
 
 // ── CHECKOUT COUPON ──
+// Indian-style rupee formatting: 1470 → ₹1,470, 125000 → ₹1,25,000
+function formatINR(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+
 function renderCheckoutCoupon() {
   const area = document.getElementById('checkoutCouponArea');
   if (!area) return;
@@ -1060,14 +1064,16 @@ function renderCheckoutCoupon() {
       <div class="checkout-coupon-badge">
         <span class="ck-icon">🌸</span>
         <div>
-          <div class="ck-label">MOM26 applied ✓</div>
+          <div class="ck-label">${SALE_COUPON_CODE} applied ✓</div>
           <div class="ck-desc">${result.badgeText}</div>
         </div>
         <button class="ck-remove" onclick="removeCheckoutCoupon()">Remove</button>
       </div>`;
+  } else if (getSaleState() === 'none') {
+    area.innerHTML = '';            // no sale running — no coupon box
   } else {
     const saleState = getSaleState();
-    const ph = saleState === 'teaser' ? 'Sale starts May 9 — Enter MOM26' : 'Enter coupon code';
+    const ph = 'Enter coupon code';
     const errMsg = result && !result.valid ? `<p class="coupon-error">${result.message}</p>` : '';
     area.innerHTML = `
       <div class="co-coupon-row">
@@ -1096,7 +1102,7 @@ function applyCheckoutCoupon() {
     const area = document.getElementById('checkoutCouponArea');
     if (area) {
       const saleState = getSaleState();
-      const ph = saleState === 'teaser' ? 'Sale starts May 9 — Enter MOM26' : 'Enter coupon code';
+      const ph = 'Enter coupon code';
       area.innerHTML = `
         <div class="co-coupon-row">
           <input class="co-coupon-input" id="checkoutCouponInput" placeholder="${ph}"
@@ -1124,6 +1130,8 @@ function initCoUrgency() {
   const saleState = getSaleState();
   const nudge     = document.getElementById('coUrgency');
   if (!nudge || saleState !== 'live') return;
+  const codeEl = document.getElementById('coUrgencyCode');
+  if (codeEl) codeEl.textContent = SALE_COUPON_CODE;
   nudge.classList.add('visible');
   if (_coUrgencyTimer) clearInterval(_coUrgencyTimer);
   _coUrgencyTimer = startCountdown(
@@ -1286,7 +1294,7 @@ function onUtrInput(el) {
 // ── PLACE ORDER ──
 function getFormattedItems() {
   return cart.map(item =>
-    `${item.name} (${item.sku}) — Size: ${item.selectedSize || '—'} × ${item.qty} = ₹${(Number(item.price) || 0) * item.qty}`
+    `${item.name} (${item.sku}) — Size: ${item.selectedSize || '—'} × ${item.qty} = ${formatINR((Number(item.price) || 0) * item.qty)}`
   ).join('\n');
 }
 
@@ -1484,6 +1492,6 @@ function copyOrderId() {
 </script>
 
 <!-- MOTHER'S DAY SALE BAR -->
-<script src="sale/stickyBar.js"></script>
+
 </body>
 </html>

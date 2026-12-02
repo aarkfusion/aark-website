@@ -9,7 +9,7 @@
   if (!banner) return;
 
   var state = getSaleState();
-  if (state === 'ended') return; // Section stays hidden
+  if (state === 'ended' || state === 'none') return; // Section stays hidden
 
   var timer = null;
 

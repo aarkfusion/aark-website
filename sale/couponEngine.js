@@ -4,8 +4,9 @@
 
 /* eslint-disable no-unused-vars */
 
-// getSaleState() → 'teaser' | 'live' | 'ended'
+// getSaleState() → 'none' | 'teaser' | 'live' | 'ended'   ('none' = no sale configured)
 function getSaleState() {
+  if (typeof SALE_ENABLED !== 'undefined' && !SALE_ENABLED) return 'none';
   const now = Date.now();
   if (now < SALE_START.getTime()) return 'teaser';
   if (now > SALE_END.getTime())   return 'ended';
@@ -21,7 +22,7 @@ function validateCoupon(code, cartSubtotal, comboSubtotal) {
   const normalized  = (code || '').trim().toUpperCase();
   const baseShip    = cartSubtotal >= SHIPPING_FREE_AT ? 0 : SHIPPING_FLAT;
 
-  if (normalized !== SALE_COUPON_CODE) {
+  if (!SALE_COUPON_CODE || normalized !== SALE_COUPON_CODE || getSaleState() === 'none') {
     return {
       valid: false, discountPercent: 0, discountAmount: 0,
       shippingCost: baseShip, finalTotal: cartSubtotal + baseShip,
@@ -35,7 +36,7 @@ function validateCoupon(code, cartSubtotal, comboSubtotal) {
     return {
       valid: false, discountPercent: 0, discountAmount: 0,
       shippingCost: baseShip, finalTotal: cartSubtotal + baseShip,
-      state: 'not_started', message: "Sale hasn't started yet — use MOM26 from May 9",
+      state: 'not_started', message: `This offer hasn't started yet`,
     };
   }
 
@@ -53,8 +54,8 @@ function validateCoupon(code, cartSubtotal, comboSubtotal) {
   const discountAmount = comboDisc + regularDisc;
   const hasCombo = comboSubtotal > 0;
   const badgeText = hasCombo
-    ? `20% off Combo · 15% off store wide + Free Shipping! 🌸`
-    : `15% off store wide + Free Shipping! 🌸`;
+    ? `${SALE_COMBO_DISCOUNT_PERCENT}% off Combo · ${SALE_DISCOUNT_PERCENT}% off store wide + Free Shipping!`
+    : `${SALE_DISCOUNT_PERCENT}% off store wide + Free Shipping!`;
   return {
     valid: true,
     discountPercent: SALE_DISCOUNT_PERCENT,
@@ -65,7 +66,7 @@ function validateCoupon(code, cartSubtotal, comboSubtotal) {
     shippingCost: 0,
     finalTotal: cartSubtotal - discountAmount,
     state: 'active',
-    message: `MOM26 applied — ${badgeText}`,
+    message: `${SALE_COUPON_CODE} applied — ${badgeText}`,
   };
 }
 

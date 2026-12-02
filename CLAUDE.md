@@ -38,7 +38,7 @@ All feature work happens in **both files simultaneously**:
 | File | Purpose |
 |------|---------|
 | `index.html` | Live production site (served at `aarkfusion.com`) |
-| `aark-website.html` | Development/preview mirror — kept in sync with `index.html` |
+| `aark-website.html` | Development/preview mirror — an exact copy of `index.html` (`cp index.html aark-website.html` after edits) |
 
 Both files are self-contained single-page apps — all HTML, CSS, and JS in one file each. There is no build step or bundler.
 
@@ -86,7 +86,7 @@ Products with `allowCart: false` (or no numeric price) route WhatsApp-only — n
 
 ### Sale module (`sale/`)
 
-Loaded as separate scripts after the main body. All dates, discount %, and coupon code live exclusively in `sale/saleConfig.js` — edit only that file to change sale parameters.
+`saleConfig.js` + `couponEngine.js` load in the `<head>` (the cart and checkout read the shipping rules and coupon logic from them). All dates, discount %, and coupon code live exclusively in `sale/saleConfig.js`. With `SALE_ENABLED = false` (current) `getSaleState()` returns `'none'`, the coupon box is hidden and no sale UI shows. To run a sale: set `SALE_ENABLED = true`, fill in the fields, and add `<script src="sale/stickyBar.js"></script>` before `</body>` if you want the countdown bar.
 
 | File | Role |
 |------|------|
@@ -115,6 +115,14 @@ Flask app deployed on Render (`https://aark-backend-dkn9.onrender.com`). Two end
 It rewrites `inventory.json` and the `BEGIN/END GENERATED CATALOG` block in **both** HTML files
 (`CATALOG_FILES`, `PRODUCT_IMAGES`, `CATALOG_SIZES`, `CATALOG_PRICE_BY_SIZE`, `CATALOG_FABRIC`, `SKU_ALIASES`).
 Never hand-edit that block. Kids products carry `priceBySize`; the detail page price, cart and buy-now use `getPriceForSize()`.
+
+### Storefront browsing helpers
+
+- **Shop views:** `showShopGroup('women'|'kids'|'men')` (View All), `showShopWithFilter(category)` (one series), `showShopOccasion(key)` (Shop by Occasion — definitions in `OCCASIONS`). The back button restores all three via `#shop-<filter>` history states.
+- **Homepage:** the "Our Collections" carousel and marquee render from `HOME_COLLECTIONS`; the New Arrivals row shows the newest in-stock pieces.
+- **New badge / Newest First:** driven by `CATALOG_ADDED_ON` (generated from `data/catalog-added.json`); "new" = first listed within `NEW_ARRIVAL_DAYS` (60).
+- **Product names:** `CATALOG_TITLES` (generated from the price list), overridden by curated `PRODUCT_STYLE_NAMES`.
+- **Prices:** always format with `formatINR()` (₹1,470). Kids sizes use the `KIDS_AGE_SIZES` age bands; the product-page size guide shows the chart for the product's group.
 
 ### Inventory management
 

@@ -139,6 +139,41 @@ const FABRIC_WORDS = [
   [/hand ?print|\bhp\b/i, 'Hand-block Printed Cotton'], [/kalamkari|kalamkar/i, 'Kalamkari Cotton'],
   [/handloom/i, 'Handloom'], [/cotton/i, 'Cotton'],
 ];
+// ── 5b. Customer-facing product title from the price-list name ────────────
+// "Lenin-ikkat aline (double fabric)" → "Linen-Ikkat A-Line (Double Fabric)"; age bands removed.
+const SMALL = new Set(['with', 'and', 'in', 'of', 'on', 'the', 'a', '&']);
+function cleanTitle(name) {
+  if (!name) return null;
+  let t = name
+    .replace(/\s*\((?:kids\s*)?\d+\s*-\s*\d+[^)]*\)/gi, '')   // (1-6), (kids 7-14), (7-10 y/o)
+    .replace(/\bkalamkar\b/gi, 'Kalamkari')
+    .replace(/\ba-?line\b/gi, 'A-Line')
+    .replace(/\blenin\b/gi, 'Linen')
+    .replace(/\bHP\b/g, 'Hand-print')
+    .replace(/\bfrock\s+frock\b/gi, 'Frock')
+    .replace(/short\+skirt/gi, 'Short Skirt')
+    .replace(/\(\s*(\d)\s*pc\s*\)/gi, '($1-Piece)')
+    .replace(/(\d)\s*pc\b/gi, '$1-Piece')
+    .replace(/set\(/gi, 'Set (')
+    .replace(/\s+-\s+/g, ' – ')
+    .replace(/\s+/g, ' ').trim();
+  t = t.split(' ').map((w, i) => {
+    if (i > 0 && SMALL.has(w.toLowerCase())) return w.toLowerCase();
+    return w.replace(/(^|[-(&])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  }).join(' ');
+  // Wording fixes after title-casing
+  t = t.replace(/\bCo-Ord\b/g, 'Co-ord')
+    .replace(/\bTops\b/g, 'Top')
+    .replace(/\bMen Kurta\b/g, "Men's Kurta")
+    .replace(/\bBoy Kurta\b/g, 'Boys Kurta')
+    .replace(/\bKid Frock\b/g, 'Kids Frock')
+    .replace(/\bLong- Line\b/g, 'Long-Line')
+    .replace(/Short&Short Top/g, 'Shorts & Short Top')
+    .replace(/\bHand Print\b/g, 'Hand-print').replace(/\bHand-Print\b/g, 'Hand-print');
+  if (/ Kid$/.test(t)) t = 'Kids ' + t.replace(/ Kid$/, '');
+  return t;
+}
+
 const fabricOf = (name) => (FABRIC_WORDS.find(([re]) => re.test(name || '')) || [])[1] || null;
 
 // ── 6. Build the catalog ────────────────────────────────────────────────────
@@ -152,6 +187,7 @@ function addProduct(sku, { inquiry }) {
   const isKid = row ? (row.tab === 'girls' || row.tab === 'boy') : /^(K|BK)/.test(sku);
   let price = null; let sizes = ADULT; let priceBySize = null;
   if (!isKid) {
+    if (row?.tab === 'men' || sku.startsWith('MK')) sizes = ADULT.filter((s) => s !== 'XS' || (row?.stock.XS || 0) > 0); // men's chart starts at S
     price = roundPrice(row?.price ?? pl?.adult ?? NaN);
     if (!Number.isFinite(price)) price = null;
   } else if (pl?.bands?.length) {
@@ -173,26 +209,43 @@ function addProduct(sku, { inquiry }) {
     sizes = row ? row.sizes.filter((s) => s !== 'Newborn' || row.stock[s] > 0) : ['1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr'];
   }
   if (!inquiry && price == null) warnings.push(`${sku}: in stock but no price — shown as "Price on request"`);
-  products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), inquiry });
+  products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry });
   if (!inquiry && row) {
     inventory[sku] = Object.fromEntries(sizes.map((s) => [s, row.stock[s] || 0]));
   }
 }
 
-// Existing site order first (keeps current shop ordering stable), then new SKUs by series.
-const currentHtml = rd('index.html');
-const currentOrder = [...(currentHtml.match(/const CATALOG_FILES\s*=\s*\[([\s\S]*?)\];/)?.[1] || '')
-  .matchAll(/'([A-Z]+\d+)_/g)].map((m) => cfg.siteSkuAliases[m[1]] || m[1]);
-const SERIES_ORDER = ['SC', 'ST', 'F0', 'SF', 'LF', 'AK', 'AL', 'CS', 'LS', 'SS', 'SH', 'LT', 'JS', 'WM', 'MK', 'KF', 'KS', 'KC', 'KJ', 'BK'];
+// First-seen date per SKU (data/catalog-added.json). Unseen SKUs get today's date, which drives
+// the "New" badge and puts them first in the default "Newest First" shop sort.
+const ADDED_PATH = 'data/catalog-added.json';
+const addedOn = fs.existsSync(path.join(ROOT, ADDED_PATH)) ? JSON.parse(rd(ADDED_PATH)) : {};
+const today = new Date().toISOString().slice(0, 10);
+
+// Order: the shop's default sort shows the END of CATALOG_FILES first, so the list runs
+// oldest → newest. Within one arrival date, series are interleaved (round-robin) so the
+// first rows show a mix — co-ord set, frock, A-line, kurti … — instead of one series.
+const SERIES_ORDER = ['CS', 'LF', 'F0', 'AL', 'AK', 'SC', 'ST', 'SF', 'LS', 'SS', 'SH', 'LT', 'JS', 'WM', 'MK', 'KF', 'KS', 'KC', 'KJ', 'BK'];
 const seriesRank = (s) => { const i = SERIES_ORDER.indexOf(s.slice(0, 2)); return i < 0 ? 99 : i; };
 const inquiry = new Set(cfg.inquirySkus);
-const inStock = Object.keys(sheet).filter((s) => !inquiry.has(s));
-const ordered = [
-  ...[...inquiry].sort((a, b) => seriesRank(a) - seriesRank(b) || a.localeCompare(b)),
-  ...currentOrder.filter((s) => inStock.includes(s)),
-  // New SKUs: newest-first sort shows the END of the list first, so reverse series order here.
-  ...inStock.filter((s) => !currentOrder.includes(s)).sort((a, b) => seriesRank(b) - seriesRank(a) || b.localeCompare(a)),
-];
+const candidates = [...new Set([...Object.keys(sheet), ...inquiry])].filter((s) => !skip.has(s));
+for (const s of candidates) addedOn[s] ||= today;
+function interleave(skus) {
+  const bySeries = new Map();
+  for (const s of [...skus].sort((a, b) => seriesRank(a) - seriesRank(b) || a.localeCompare(b))) {
+    const k = s.slice(0, 2); if (!bySeries.has(k)) bySeries.set(k, []); bySeries.get(k).push(s);
+  }
+  const out = []; const queues = [...bySeries.values()];
+  while (queues.some((q) => q.length)) for (const q of queues) if (q.length) out.push(q.shift());
+  return out; // display order (first = shown first)
+}
+const dates = [...new Set(candidates.map((s) => addedOn[s]))].sort(); // oldest → newest
+const ordered = [];
+for (const d of dates) {
+  const batch = candidates.filter((s) => addedOn[s] === d);
+  // in-stock first in display order, inquiry pieces after (they sink as sold-out anyway)
+  const display = [...interleave(batch.filter((s) => !inquiry.has(s))), ...interleave(batch.filter((s) => inquiry.has(s)))];
+  ordered.push(...display.reverse());
+}
 const seen = new Set();
 for (const sku of ordered) {
   if (seen.has(sku)) continue; seen.add(sku);
@@ -226,6 +279,16 @@ const block = [
   '// Fabric from the price-list product name (falls back to SERIES_META.fabric)',
   'const CATALOG_FABRIC = {',
   ...products.filter((p) => p.fabric).map((p) => `  ${p.sku}: '${p.fabric}',`),
+  '};',
+  '',
+  '// Customer-facing product names (from the price list; falls back to the series name)',
+  'const CATALOG_TITLES = {',
+  ...products.filter((p) => p.title).map((p) => `  ${p.sku}: ${JSON.stringify(p.title)},`),
+  '};',
+  '',
+  '// First date each product appeared on the site (drives the New badge + Newest First sort)',
+  'const CATALOG_ADDED_ON = {',
+  ...products.map((p) => `  ${p.sku}: '${addedOn[p.sku]}',`),
   '};',
   '',
   '// Old product codes → current codes, so old shared links (#product-F0002) still open',
@@ -264,6 +327,8 @@ if (warnings.length) console.log('\nNotes:\n  ' + warnings.join('\n  '));
 if (!DRY) {
   for (const f of ['index.html', 'aark-website.html']) fs.writeFileSync(path.join(ROOT, f), inject(rd(f)));
   fs.writeFileSync(path.join(ROOT, 'inventory.json'), JSON.stringify(invOut, null, 2) + '\n');
+  const addedOut = Object.fromEntries(Object.keys(addedOn).sort().map((k) => [k, addedOn[k]]));
+  fs.writeFileSync(path.join(ROOT, ADDED_PATH), JSON.stringify(addedOut, null, 1) + '\n');
   console.log('\nWrote index.html, aark-website.html, inventory.json');
 } else {
   fs.writeFileSync('/tmp/catalog-block.js', block);

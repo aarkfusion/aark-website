@@ -709,6 +709,8 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
 /* ══════════════════════════════════════════
    MARQUEE BAND
 ══════════════════════════════════════════ */
+.sc-img-wrap { position: relative; }
+.sc-new { position: absolute; top: 12px; left: 12px; }
 .marquee-band {
   background: var(--teal); padding: 14px 0; overflow: hidden;
 }
@@ -1129,6 +1131,16 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
   box-shadow: var(--shadow-sm);
 }
 .filter-group { margin-bottom: 28px; }
+.occasion-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.occasion-item { text-align: center; cursor: pointer; }
+@media (max-width: 600px) {
+  .occasion-grid {
+    display: flex; overflow-x: auto; gap: 18px; padding: 4px 4px 12px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .occasion-grid::-webkit-scrollbar { display: none; }
+  .occasion-item { flex: 0 0 96px; scroll-snap-align: start; }
+}
 .filter-title {
   font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--text); font-weight: 600; margin-bottom: 14px;
@@ -1147,6 +1159,35 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
 .shop-toolbar {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+}
+/* Mobile filter sheet — desktop keeps the sticky sidebar */
+.shop-filter-btn, .filter-sheet-close, .filter-sheet-apply, .filter-sheet-overlay { display: none; }
+.filter-sheet-head { margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+.shop-filter-btn {
+  align-items: center; gap: 8px; padding: 9px 16px; border-radius: 40px;
+  border: 1px solid var(--teal); background: white; color: var(--teal);
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+}
+.shop-filter-count:not(:empty) {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
+  padding: 0 5px; border-radius: 9px; background: var(--teal); color: white; font-size: 0.66rem;
+}
+@media (max-width: 768px) {
+  .shop-filter-btn { display: inline-flex; }
+  .shop-toolbar { margin-bottom: 16px; }
+  .shop-sidebar.shop-sidebar {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: 100%;
+    max-height: 82vh; overflow-y: auto; z-index: 1001; border-radius: 18px 18px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    transform: translateY(105%); visibility: hidden;
+    transition: transform 0.28s ease, visibility 0.28s;
+  }
+  .shop-sidebar.open { transform: translateY(0); visibility: visible; }
+  .filter-sheet-head { position: sticky; top: -20px; background: white; padding: 4px 0 12px; margin-bottom: 12px; z-index: 1; }
+  .filter-sheet-close { display: block; background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--text); padding: 6px; }
+  .filter-sheet-apply { display: block; margin-top: 10px; }
+  .filter-sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; }
+  .filter-sheet-overlay.open { display: block; }
 }
 .shop-result-count { font-size: 0.85rem; color: var(--text-muted); }
 .sort-select {
@@ -2527,46 +2568,25 @@ img {
     <div class="sc-outer">
       <button class="sc-arrow sc-arrow-prev" id="scPrev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
       <div class="sc-viewport" id="scViewport">
-        <div class="sc-track" id="scTrack">
-          <!-- real cards -->
-          <div class="sc-card" data-href="#shop-straight-cut-kurtis" onclick="showShopWithFilter('straight-cut-kurtis')">
-            <div class="sc-img-wrap"><img src="catalog-images/SC001_1.png" alt="The Riju Series" loading="lazy"></div>
-            <div class="sc-label">The Riju Series</div>
-          </div>
-          <div class="sc-card" data-href="#shop-frocks" onclick="showShopWithFilter('frocks')">
-            <div class="sc-img-wrap"><img src="catalog-images/F0005_1.png" alt="The Ananta Series" loading="lazy"></div>
-            <div class="sc-label">The Ananta Series</div>
-          </div>
-          <div class="sc-card" data-href="#shop-fusion-tops" onclick="showShopWithFilter('fusion-tops')">
-            <div class="sc-img-wrap"><img src="catalog-images/ST011_1.png" alt="The Alpa Series" loading="lazy"></div>
-            <div class="sc-label">The Alpa Series</div>
-          </div>
-          <div class="sc-card" data-href="#shop-kids-skirt-top" onclick="showShopWithFilter('kids-skirt-top')">
-            <div class="sc-img-wrap"><img src="kids_collection/KST01_1.jpeg" alt="The Aira Series" loading="lazy"></div>
-            <div class="sc-label">The Aira Series</div>
-          </div>
-          <!-- clones for seamless loop (first 3 repeated) -->
-          <div class="sc-card sc-clone" data-href="#shop-straight-cut-kurtis" onclick="showShopWithFilter('straight-cut-kurtis')">
-            <div class="sc-img-wrap"><img src="catalog-images/SC001_1.png" alt="The Riju Series" loading="lazy"></div>
-            <div class="sc-label">The Riju Series</div>
-          </div>
-          <div class="sc-card sc-clone" data-href="#shop-frocks" onclick="showShopWithFilter('frocks')">
-            <div class="sc-img-wrap"><img src="catalog-images/F0005_1.png" alt="The Ananta Series" loading="lazy"></div>
-            <div class="sc-label">The Ananta Series</div>
-          </div>
-          <div class="sc-card sc-clone" data-href="#shop-fusion-tops" onclick="showShopWithFilter('fusion-tops')">
-            <div class="sc-img-wrap"><img src="catalog-images/ST011_1.png" alt="The Alpa Series" loading="lazy"></div>
-            <div class="sc-label">The Alpa Series</div>
-          </div>
-        </div>
+        <div class="sc-track" id="scTrack"><!-- rendered from HOME_COLLECTIONS --></div>
       </div>
       <button class="sc-arrow sc-arrow-next" id="scNext" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
     </div>
-    <div class="sc-dots" id="scDots">
-      <button class="sc-dot active" onclick="scGoTo(0)"></button>
-      <button class="sc-dot" onclick="scGoTo(1)"></button>
-      <button class="sc-dot" onclick="scGoTo(2)"></button>
-      <button class="sc-dot" onclick="scGoTo(3)"></button>
+    <div class="sc-dots" id="scDots"></div>
+  </section>
+
+  <!-- NEW ARRIVALS (home) -->
+  <section class="section home-new-arrivals" style="background:white;">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label">Just landed</div>
+        <h2 class="section-title">New <em>Arrivals</em></h2>
+        <div class="divider"></div>
+      </div>
+      <div class="product-grid" id="homeProductGrid"></div>
+      <div style="text-align:center;margin-top:28px;">
+        <button class="btn btn-outline-teal" onclick="showPage('new')">View all new arrivals →</button>
+      </div>
     </div>
   </section>
 
@@ -2594,18 +2614,7 @@ img {
 
   <!-- MARQUEE -->
   <div class="marquee-band">
-    <div class="marquee-track">
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Riju Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Alpa Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Ananta Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Aira Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Mom & Kids Collection</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Riju Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Alpa Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Ananta Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Aira Series</div>
-      <div class="marquee-item"><span class="marquee-dot">✦</span> The Mom & Kids Collection</div>
-    </div>
+    <div class="marquee-track" id="homeMarquee"><!-- rendered from HOME_COLLECTIONS --></div>
   </div>
 
   <!-- SHOP BY OCCASION -->
@@ -2616,24 +2625,24 @@ img {
         <h2 class="section-title">Shop by <em>Occasion</em></h2>
         <div class="divider"></div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
-        <div style="text-align:center;cursor:pointer;" onclick="showPage('shop')">
+      <div class="occasion-grid">
+        <div class="occasion-item" role="button" tabindex="0" onclick="showShopOccasion('festive')" onkeydown="if(event.key==='Enter')showShopOccasion('festive')">
           <div style="width:90px;height:90px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;border:2px solid rgba(0,128,128,0.15);transition:all 0.3s;overflow:hidden;" onmouseover="this.style.borderColor='var(--teal)'" onmouseout="this.style.borderColor='rgba(0,128,128,0.15)'"><img src="catalog-images/occasion-icons/festive.png" alt="Festive" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode('🪔'))"></div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--text);">Festive</div>
         </div>
-        <div style="text-align:center;cursor:pointer;" onclick="showPage('shop')">
+        <div class="occasion-item" role="button" tabindex="0" onclick="showShopOccasion('pooja')" onkeydown="if(event.key==='Enter')showShopOccasion('pooja')">
           <div style="width:90px;height:90px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;border:2px solid rgba(0,128,128,0.15);transition:all 0.3s;overflow:hidden;" onmouseover="this.style.borderColor='var(--teal)'" onmouseout="this.style.borderColor='rgba(0,128,128,0.15)'"><img src="catalog-images/occasion-icons/pooja.png" alt="Pooja / Temple" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode('🛕'))"></div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--text);">Pooja / Temple</div>
         </div>
-        <div style="text-align:center;cursor:pointer;" onclick="showPage('shop')">
+        <div class="occasion-item" role="button" tabindex="0" onclick="showShopOccasion('casual')" onkeydown="if(event.key==='Enter')showShopOccasion('casual')">
           <div style="width:90px;height:90px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;border:2px solid rgba(0,128,128,0.15);transition:all 0.3s;overflow:hidden;" onmouseover="this.style.borderColor='var(--teal)'" onmouseout="this.style.borderColor='rgba(0,128,128,0.15)'"><img src="catalog-images/occasion-icons/casual.png" alt="Casual Daily" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode('🌸'))"></div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--text);">Casual Daily</div>
         </div>
-        <div style="text-align:center;cursor:pointer;" onclick="showPage('shop')">
+        <div class="occasion-item" role="button" tabindex="0" onclick="showShopOccasion('wedding')" onkeydown="if(event.key==='Enter')showShopOccasion('wedding')">
           <div style="width:90px;height:90px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;border:2px solid rgba(0,128,128,0.15);transition:all 0.3s;overflow:hidden;" onmouseover="this.style.borderColor='var(--teal)'" onmouseout="this.style.borderColor='rgba(0,128,128,0.15)'"><img src="catalog-images/occasion-icons/wedding.png" alt="Wedding" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode('💍'))"></div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--text);">Wedding</div>
         </div>
-        <div style="text-align:center;cursor:pointer;" onclick="showPage('shop')">
+        <div class="occasion-item" role="button" tabindex="0" onclick="showShopOccasion('office')" onkeydown="if(event.key==='Enter')showShopOccasion('office')">
           <div style="width:90px;height:90px;border-radius:50%;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;border:2px solid rgba(0,128,128,0.15);transition:all 0.3s;overflow:hidden;" onmouseover="this.style.borderColor='var(--teal)'" onmouseout="this.style.borderColor='rgba(0,128,128,0.15)'"><img src="catalog-images/occasion-icons/office.png" alt="Office Wear" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.replaceWith(document.createTextNode('🏢'))"></div>
           <div style="font-size:0.82rem;font-weight:500;color:var(--text);">Office Wear</div>
         </div>
@@ -2683,8 +2692,12 @@ img {
   <section class="section page-top-section">
     <div class="container">
       <div class="shop-layout">
-        <aside class="shop-sidebar">
-          <div style="font-family:var(--serif);font-size:1.2rem;font-weight:500;margin-bottom:24px;color:var(--text);">Filters</div>
+        <div class="filter-sheet-overlay" id="filterSheetOverlay" onclick="closeFilterSheet()"></div>
+        <aside class="shop-sidebar" id="shopSidebar" aria-label="Filters">
+          <div class="filter-sheet-head">
+            <div style="font-family:var(--serif);font-size:1.2rem;font-weight:500;color:var(--text);">Filters</div>
+            <button class="filter-sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">✕</button>
+          </div>
           <div class="filter-group">
             <div class="filter-title">Series</div>
             <div class="filter-options">
@@ -2703,9 +2716,14 @@ img {
             </div>
           </div>
           <button class="btn btn-outline-teal btn-sm btn-full" onclick="clearFilters()" style="margin-top:8px;">Clear All Filters</button>
+          <button class="btn btn-teal btn-full filter-sheet-apply" id="filterSheetApply" onclick="closeFilterSheet()">Show products</button>
         </aside>
         <div class="shop-main">
           <div class="shop-toolbar">
+            <button class="shop-filter-btn" id="shopFilterBtn" onclick="openFilterSheet()" aria-controls="shopSidebar">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+              Filters<span class="shop-filter-count" id="shopFilterCount"></span>
+            </button>
             <div class="shop-result-count" id="shopResultCount">Showing 43 products</div>
             <select class="sort-select" onchange="sortProducts(this.value)">
               <option value="newest">Newest First</option>
@@ -2995,17 +3013,20 @@ img {
           </div>
         </div>
         <div id="sizeTab-kids" style="display:none;">
-          <h3 style="font-family:var(--serif);font-size:1.3rem;margin-bottom:16px;">Kids Frocks & Kurtas</h3>
+          <h3 style="font-family:var(--serif);font-size:1.3rem;margin-bottom:8px;">Kids — Frocks, Skirt &amp; Top, Co-ord Sets, Boys Kurtas</h3>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">Sizes on the site are by age (Newborn to 13–14 yrs). Children grow at different rates, so go by height and chest first.</p>
           <div class="size-table-wrap">
             <table class="size-table">
               <thead><tr><th>Size / Age</th><th>Height (cm)</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Dress Length</th></tr></thead>
               <tbody>
-                <tr><td><strong>2–3 yrs</strong></td><td>90–98</td><td>54–58</td><td>50–53</td><td>24–26"</td></tr>
-                <tr><td><strong>4–5 yrs</strong></td><td>98–110</td><td>58–62</td><td>53–56</td><td>26–28"</td></tr>
-                <tr><td><strong>6–7 yrs</strong></td><td>110–120</td><td>62–66</td><td>56–60</td><td>28–30"</td></tr>
-                <tr><td><strong>8–9 yrs</strong></td><td>120–128</td><td>66–70</td><td>60–64</td><td>30–32"</td></tr>
-                <tr><td><strong>10–11 yrs</strong></td><td>128–136</td><td>70–74</td><td>64–68</td><td>32–34"</td></tr>
-                <tr><td><strong>12–13 yrs</strong></td><td>136–148</td><td>74–80</td><td>68–72</td><td>34–38"</td></tr>
+                <tr><td><strong>Newborn</strong> <span style="color:var(--text-muted);font-size:0.8em;">(0–6 months)</span></td><td>50–68</td><td>40–44</td><td>40–44</td><td>14–15"</td></tr>
+                <tr><td><strong>1–2 yrs</strong></td><td>74–92</td><td>48–52</td><td>46–49</td><td>16–18"</td></tr>
+                <tr><td><strong>3–4 yrs</strong></td><td>92–104</td><td>52–56</td><td>49–52</td><td>19–21"</td></tr>
+                <tr><td><strong>5–6 yrs</strong></td><td>104–116</td><td>56–60</td><td>52–55</td><td>22–24"</td></tr>
+                <tr><td><strong>7–8 yrs</strong></td><td>116–128</td><td>60–66</td><td>55–58</td><td>25–27"</td></tr>
+                <tr><td><strong>9–10 yrs</strong></td><td>128–140</td><td>66–72</td><td>58–62</td><td>28–30"</td></tr>
+                <tr><td><strong>11–12 yrs</strong></td><td>140–152</td><td>72–78</td><td>62–66</td><td>31–33"</td></tr>
+                <tr><td><strong>13–14 yrs</strong></td><td>152–164</td><td>78–84</td><td>66–70</td><td>34–36"</td></tr>
               </tbody>
             </table>
           </div>
@@ -3461,889 +3482,1325 @@ const SERIES_META = {
 // ── BEGIN GENERATED CATALOG — do not edit by hand; run `node tools/sync-catalog.mjs` ──
 // Source: data/inventory-*.csv (website inventory sheet), data/price-list.csv, data/catalog-config.json
 const CATALOG_FILES = [
-  'SC004_870.jpg',
-  'SC005_870.jpg',
   'SC009_870.jpg',
-  'ST008_770.jpg',
-  'ST029_970.jpg',
-  'ST030_970.jpg',
-  'F001_2770.jpg',
-  'F008_1170.jpg',
-  'F009_1170.jpg',
-  'F032_5970.jpg',
-  'F035_1470.jpg',
-  'F036_1470.jpg',
-  'F037_1470.jpg',
-  'F038_3470.jpg',
-  'F041_2470.jpg',
-  'F042_2470.jpg',
-  'F046_na.jpg',
-  'F047_na.jpg',
-  'SF011_1470.jpg',
-  'LF004_na.jpg',
-  'LF005_na.jpg',
-  'LF006_na.jpg',
-  'LF007_na.jpg',
-  'AL002_970.jpg',
-  'AL017_1470.jpg',
-  'CS015_2170.jpg',
-  'CS016_1970.jpg',
-  'CS017_1970.jpg',
-  'CS020_na.jpg',
-  'CS021_na.jpg',
-  'CS022_na.jpg',
-  'CS023_na.jpg',
-  'CS024_1770.jpg',
-  'LS004_na.jpg',
-  'SS004_1770.jpg',
-  'KF013_770.jpg',
+  'SC005_870.jpg',
   'KST015_na.jpg',
-  'KCS003_870.jpg',
-  'KCS004_na.jpg',
-  'KCS005_na.jpg',
-  'KCS006_na.jpg',
-  'KCS007_na.jpg',
-  'KCS008_na.jpg',
-  'KCS009_na.jpg',
-  'KJS001_na.jpg',
-  'SC001_870.png',
-  'SC003_870.png',
-  'SC006_870.jpg',
-  'SC007_870.jpg',
-  'SC008_870.jpg',
-  'SC010_870.png',
-  'SC011_870.png',
-  'SC012_870.png',
-  'SC002_870.png',
-  'SC013_870.jpg',
-  'ST001_770.jpg',
-  'ST002_770.jpg',
-  'ST003_770.jpg',
-  'ST007_770.jpg',
-  'ST010_770.png',
-  'ST011_770.png',
-  'ST012_770.png',
-  'ST013_770.jpg',
-  'ST014_770.png',
-  'ST015_770.jpg',
-  'ST009_770.jpg',
-  'F002_1170.png',
-  'F003_1170.png',
-  'F004_1170.png',
-  'F005_1170.png',
-  'F006_1170.png',
-  'F012_1170.png',
-  'F013_1170.png',
-  'SC014_1070.jpg',
-  'SC015_1070.jpg',
-  'SC016_1070.jpg',
-  'SC019_870.jpg',
-  'SC020_870.jpg',
-  'SC021_870.jpg',
-  'SC022_870.jpg',
-  'SC023_870.jpg',
-  'SC024_970.jpg',
-  'SC025_870.jpg',
-  'SC026_970.jpg',
+  'ST008_770.jpg',
+  'SC004_870.jpg',
+  'AL002_970.jpg',
+  'F009_1170.jpg',
   'SC027_970.jpg',
-  'SF002_1170.jpg',
-  'SF003_1170.jpg',
-  'AL001_970.jpg',
-  'AL003_970.jpg',
-  'AK001_1970.jpg',
-  'AK002_1970.jpg',
+  'SC026_970.jpg',
+  'SC025_870.jpg',
+  'SC024_970.jpg',
+  'SC023_870.jpg',
+  'SC022_870.jpg',
+  'SC021_870.jpg',
+  'SC020_870.jpg',
+  'SC019_870.jpg',
+  'SC016_1070.jpg',
+  'SC015_1070.jpg',
+  'ST015_770.jpg',
+  'SC014_1070.jpg',
+  'ST014_770.png',
+  'SC013_870.jpg',
+  'ST013_770.jpg',
+  'SC012_870.png',
+  'ST012_770.png',
+  'SC011_870.png',
+  'ST011_770.png',
+  'SC010_870.png',
+  'F013_1170.png',
+  'ST010_770.png',
+  'SC008_870.jpg',
+  'F012_1170.png',
+  'ST009_770.jpg',
+  'SC007_870.jpg',
+  'F006_1170.png',
+  'KST014_770.jpg',
+  'ST007_770.jpg',
+  'SC006_870.jpg',
   'ALS004_1270.jpg',
+  'F005_1170.png',
+  'KST013_970.jpg',
+  'ST003_770.jpg',
+  'SC003_870.png',
   'AL007_1470.jpg',
-  'SH001_1370.jpg',
-  'LT001_1170.jpg',
+  'F004_1170.png',
+  'KST012_1170.jpg',
+  'SF003_1170.jpg',
+  'ST002_770.jpg',
+  'SC002_870.png',
+  'AK002_1970.jpg',
+  'AL003_970.jpg',
+  'F003_1170.png',
+  'KST011_1170.jpg',
   'JS001_1470.jpg',
-  'KF003_770.jpg',
-  'KF002_770.jpg',
-  'KF001_770.jpg',
-  'LF003_3470.jpg',
-  'LF002_2770.jpg',
-  'LF001_2770.jpg',
+  'LT001_1170.jpg',
+  'SH001_1370.jpg',
+  'SF002_1170.jpg',
+  'ST001_770.jpg',
+  'SC001_870.png',
+  'AK001_1970.jpg',
+  'AL001_970.jpg',
+  'F002_1170.png',
+  'F047_na.jpg',
+  'F046_na.jpg',
+  'F042_2470.jpg',
+  'F041_2470.jpg',
+  'CS024_1770.jpg',
+  'KCS009_na.jpg',
+  'F038_3470.jpg',
+  'CS023_na.jpg',
+  'KCS008_na.jpg',
+  'F037_1470.jpg',
+  'CS022_na.jpg',
+  'KCS007_na.jpg',
+  'F036_1470.jpg',
+  'CS021_na.jpg',
+  'KCS006_na.jpg',
+  'F035_1470.jpg',
+  'LF007_na.jpg',
+  'CS020_na.jpg',
+  'KCS005_na.jpg',
+  'F032_5970.jpg',
+  'LF006_na.jpg',
+  'CS017_1970.jpg',
+  'KCS004_na.jpg',
+  'ST030_970.jpg',
+  'F008_1170.jpg',
+  'LF005_na.jpg',
+  'CS016_1970.jpg',
+  'KJS001_na.jpg',
+  'KCS003_870.jpg',
+  'KF013_770.jpg',
+  'SS004_1770.jpg',
+  'LS004_na.jpg',
+  'SF011_1470.jpg',
+  'ST029_970.jpg',
+  'AL017_1470.jpg',
+  'F001_2770.jpg',
+  'LF004_na.jpg',
+  'CS015_2170.jpg',
+  'F045_2470.jpg',
+  'ST031_970.jpg',
+  'F044_2470.jpg',
+  'ST028_970.jpg',
+  'F043_2470.jpg',
+  'CS019_1770.jpg',
+  'ST027_970.jpg',
+  'F040_2470.jpg',
+  'CS018_1770.jpg',
+  'ST026_770.jpg',
+  'F039_2470.jpg',
+  'CS014_2470.jpg',
+  'ST025_770.jpg',
+  'F034_1470.jpg',
+  'CS013_3970.jpg',
+  'ST024_970.jpg',
+  'ALS007_1270.jpg',
+  'F031_2470.jpg',
+  'CS012_2970.jpg',
+  'KF012_770.jpg',
+  'ST023_1170.jpg',
+  'ALS006_1270.jpg',
+  'F030_2470.jpg',
+  'CS011_3970.jpg',
+  'KST010_1170.jpg',
+  'KF010_870.jpg',
+  'MK012_1270.jpg',
+  'ST022_1270.jpg',
+  'ALS005_1270.jpg',
+  'F029_2470.jpg',
+  'CS010_2970.jpg',
+  'KST009_1170.jpg',
+  'KF009_870.jpg',
+  'MK011_1470.jpg',
+  'ST021_770.jpg',
+  'AL016_1470.jpg',
+  'F027_1470.jpg',
+  'CS009_2170.jpg',
+  'KST008_1170.jpg',
+  'KF008_770.jpg',
+  'MK010_1370.jpg',
+  'ST020_1370.jpg',
+  'AL015_1170.jpg',
+  'F026_1470.jpg',
+  'CS008_1370.jpg',
+  'KST007_1170.jpg',
+  'KF007_770.jpg',
+  'MK009_1370.jpg',
+  'ST019_770.jpg',
+  'SC033_1170.jpg',
+  'AL014_1170.jpg',
+  'F025_1970.jpg',
+  'CS007_1770.jpg',
+  'KST006_1170.jpg',
+  'KF006_770.jpg',
+  'MK008_1270.jpg',
+  'ST017_770.jpg',
+  'SC031_870.jpg',
+  'AL013_1770.jpg',
+  'F024_2770.jpg',
+  'CS006_2470.jpg',
   'BK005_570.jpg',
+  'KST005_1170.jpg',
+  'KF005_770.jpg',
+  'MK007_1270.jpg',
+  'ST016_770.jpg',
+  'SC030_870.jpg',
+  'AL012_1170.jpg',
+  'F023_2770.jpg',
+  'CS005_1770.jpg',
   'BK004_570.jpg',
+  'KST004_1170.jpg',
+  'KF004_770.jpg',
+  'MK006_1370.jpg',
+  'ST006_770.jpg',
+  'SC029_870.jpg',
+  'AL011_1770.jpg',
+  'F022_2770.jpg',
+  'CS004_2470.jpg',
   'BK003_570.jpg',
+  'KST003_1170.jpg',
+  'KF003_770.jpg',
+  'MK005_1270.jpg',
+  'SS003_1170.jpg',
+  'LS003_1570.jpg',
+  'ST005_770.jpg',
+  'SC028_870.jpg',
+  'AL010_1470.jpg',
+  'F021_2470.jpg',
+  'LF003_3470.jpg',
+  'CS003_1770.jpg',
   'BK002_570.jpg',
+  'KST002_1170.jpg',
+  'KF002_770.jpg',
+  'MK004_1270.jpg',
+  'SH003_1070.jpg',
+  'SS002_1170.jpg',
+  'LS002_1570.jpg',
+  'ST004_770.jpg',
+  'SC018_870.jpg',
+  'AK004_1970.jpg',
+  'AL009_1970.jpg',
+  'F020_1970.jpg',
+  'LF002_2770.jpg',
+  'CS002_2470.jpg',
   'BK001_570.jpg',
   'KCS002_970.jpg',
-  'KST014_770.jpg',
-  'KST013_970.jpg',
-  'KST012_1170.jpg',
-  'KST011_1170.jpg',
-  'KST010_1170.jpg',
-  'KST009_1170.jpg',
-  'KST008_1170.jpg',
-  'KST007_1170.jpg',
-  'KST006_1170.jpg',
-  'KST005_1170.jpg',
-  'KST004_1170.jpg',
-  'KST003_1170.jpg',
-  'KST002_1170.jpg',
   'KST001_1170.jpg',
-  'KF012_770.jpg',
-  'KF010_870.jpg',
-  'KF009_870.jpg',
-  'KF008_770.jpg',
-  'KF007_770.jpg',
-  'KF006_770.jpg',
-  'KF005_770.jpg',
-  'KF004_770.jpg',
-  'MK012_1270.jpg',
-  'MK011_1470.jpg',
-  'MK010_1370.jpg',
-  'MK009_1370.jpg',
-  'MK008_1270.jpg',
-  'MK007_1270.jpg',
-  'MK006_1370.jpg',
-  'MK005_1270.jpg',
-  'MK004_1270.jpg',
+  'KF001_770.jpg',
   'MK003_1270.jpg',
   'WMK001_970.jpg',
-  'SH003_1070.jpg',
   'SH002_1070.jpg',
-  'SS003_1170.jpg',
-  'SS002_1170.jpg',
   'SS001_1170.jpg',
-  'LS003_1570.jpg',
-  'LS002_1570.jpg',
   'LS001_1570.jpg',
-  'CS019_1770.jpg',
-  'CS018_1770.jpg',
-  'CS014_2470.jpg',
-  'CS013_3970.jpg',
-  'CS012_2970.jpg',
-  'CS011_3970.jpg',
-  'CS010_2970.jpg',
-  'CS009_2170.jpg',
-  'CS008_1370.jpg',
-  'CS007_1770.jpg',
-  'CS006_2470.jpg',
-  'CS005_1770.jpg',
-  'CS004_2470.jpg',
-  'CS003_1770.jpg',
-  'CS002_2470.jpg',
-  'CS001_1770.jpg',
-  'ALS007_1270.jpg',
-  'ALS006_1270.jpg',
-  'ALS005_1270.jpg',
-  'AL016_1470.jpg',
-  'AL015_1170.jpg',
-  'AL014_1170.jpg',
-  'AL013_1770.jpg',
-  'AL012_1170.jpg',
-  'AL011_1770.jpg',
-  'AL010_1470.jpg',
-  'AL009_1970.jpg',
-  'AL008_970.jpg',
-  'AK004_1970.jpg',
-  'AK003_2170.jpg',
   'SF012_1170.jpg',
-  'F045_2470.jpg',
-  'F044_2470.jpg',
-  'F043_2470.jpg',
-  'F040_2470.jpg',
-  'F039_2470.jpg',
-  'F034_1470.jpg',
-  'F031_2470.jpg',
-  'F030_2470.jpg',
-  'F029_2470.jpg',
-  'F027_1470.jpg',
-  'F026_1470.jpg',
-  'F025_1970.jpg',
-  'F024_2770.jpg',
-  'F023_2770.jpg',
-  'F022_2770.jpg',
-  'F021_2470.jpg',
-  'F020_1970.jpg',
-  'F007_1970.jpg',
-  'ST031_970.jpg',
-  'ST028_970.jpg',
-  'ST027_970.jpg',
-  'ST026_770.jpg',
-  'ST025_770.jpg',
-  'ST024_970.jpg',
-  'ST023_1170.jpg',
-  'ST022_1270.jpg',
-  'ST021_770.jpg',
-  'ST020_1370.jpg',
-  'ST019_770.jpg',
-  'ST017_770.jpg',
-  'ST016_770.jpg',
-  'ST006_770.jpg',
-  'ST005_770.jpg',
-  'ST004_770.jpg',
   'ST000_770.jpg',
-  'SC033_1170.jpg',
-  'SC031_870.jpg',
-  'SC030_870.jpg',
-  'SC029_870.jpg',
-  'SC028_870.jpg',
-  'SC018_870.jpg',
   'SC017_870.jpg',
+  'AK003_2170.jpg',
+  'AL008_970.jpg',
+  'F007_1970.jpg',
+  'LF001_2770.jpg',
+  'CS001_1770.jpg',
 ];
 
 const PRODUCT_IMAGES = {
-  SC004: ['catalog-images/SC004_1.jpg'],
-  SC005: ['catalog-images/SC005_1.jpg'],
   SC009: ['catalog-images/SC009_1.jpg'],
-  ST008: ['catalog-images/ST008_1.jpg','catalog-images/ST008_2.jpg','catalog-images/ST008_3.jpg','catalog-images/ST008_4.jpg'],
-  ST029: ['catalog-images/ST029_1.jpg'],
-  ST030: ['catalog-images/ST030_1.jpg'],
-  F001: ['catalog-images/F001_1.jpg'],
-  F008: ['catalog-images/F008_1.jpg','catalog-images/F008_2.jpg'],
-  F009: ['catalog-images/F009_1.jpg'],
-  F032: ['catalog-images/F032_1.jpg'],
-  F035: ['catalog-images/F035_1.jpg'],
-  F036: ['catalog-images/F036_1.jpg'],
-  F037: ['catalog-images/F037_1.jpg'],
-  F038: ['catalog-images/F038_1.jpg'],
-  F041: ['catalog-images/F041_1.jpg','catalog-images/F041_2.jpg'],
-  F042: ['catalog-images/F042_1.jpg','catalog-images/F042_2.jpg'],
-  F046: ['catalog-images/F046_1.jpg','catalog-images/F046_2.jpg'],
-  F047: ['catalog-images/F047_1.jpg','catalog-images/F047_2.jpg'],
-  SF011: ['catalog-images/SF011_1.jpg'],
-  LF004: ['catalog-images/LF004_1.jpg'],
-  LF005: ['catalog-images/LF005_1.jpg'],
-  LF006: ['catalog-images/LF006_1.jpg'],
-  LF007: ['catalog-images/LF007_1.jpg'],
-  AL002: ['catalog-images/AL002_1.jpg','catalog-images/AL002_2.jpg','catalog-images/AL002_3.jpg','catalog-images/AL002_4.jpg'],
-  AL017: ['catalog-images/AL017_1.jpg'],
-  CS015: ['catalog-images/CS015_1.jpg','catalog-images/CS015_2.jpg'],
-  CS016: ['catalog-images/CS016_1.jpg'],
-  CS017: ['catalog-images/CS017_1.jpg'],
-  CS020: ['catalog-images/CS020_1.jpg'],
-  CS021: ['catalog-images/CS021_1.jpg'],
-  CS022: ['catalog-images/CS022_1.jpg'],
-  CS023: ['catalog-images/CS023_1.jpg'],
-  CS024: ['catalog-images/CS024_1.jpg'],
-  LS004: ['catalog-images/LS004_1.jpg'],
-  SS004: ['catalog-images/SS004_1.jpg'],
-  KF013: ['catalog-images/KF013_1.jpg'],
+  SC005: ['catalog-images/SC005_1.jpg'],
   KST015: ['catalog-images/KST015_1.jpg'],
-  KCS003: ['catalog-images/KCS003_1.jpg'],
-  KCS004: ['catalog-images/KCS004_1.jpg'],
-  KCS005: ['catalog-images/KCS005_1.jpg'],
-  KCS006: ['catalog-images/KCS006_1.jpg'],
-  KCS007: ['catalog-images/KCS007_1.jpg'],
-  KCS008: ['catalog-images/KCS008_1.jpg'],
-  KCS009: ['catalog-images/KCS009_1.jpg'],
-  KJS001: ['catalog-images/KJS001_1.jpg'],
-  SC001: ['catalog-images/SC001_1.png','catalog-images/SC001_2.png','catalog-images/SC001_3.png'],
-  SC003: ['catalog-images/SC003_1.png','catalog-images/SC003_2.png','catalog-images/SC003_3.png'],
-  SC006: ['catalog-images/SC006_1.jpg'],
-  SC007: ['catalog-images/SC007_1.jpg'],
-  SC008: ['catalog-images/SC008_1.jpg'],
-  SC010: ['catalog-images/SC010_1.png','catalog-images/SC010_2.png'],
-  SC011: ['catalog-images/SC011_1.png','catalog-images/SC011_2.png','catalog-images/SC011_3.png'],
-  SC012: ['catalog-images/SC012_1.png','catalog-images/SC012_2.png'],
-  SC002: ['catalog-images/SC002_1.png','catalog-images/SC002_2.png','catalog-images/SC002_3.png'],
-  SC013: ['catalog-images/SC013_1.jpg','catalog-images/SC013_2.jpg','catalog-images/SC013_3.jpg'],
-  ST001: ['catalog-images/ST001_1.jpg','catalog-images/ST001_2.jpg','catalog-images/ST001_3.jpg'],
-  ST002: ['catalog-images/ST002_1.jpg','catalog-images/ST002_2.jpg','catalog-images/ST002_3.jpg','catalog-images/ST002_4.jpg'],
-  ST003: ['catalog-images/ST003_1.jpg','catalog-images/ST003_2.jpg','catalog-images/ST003_3.jpg','catalog-images/ST003_4.jpg'],
-  ST007: ['catalog-images/ST007_1.jpg','catalog-images/ST007_2.jpg','catalog-images/ST007_3.jpg','catalog-images/ST007_4.jpg'],
-  ST010: ['catalog-images/ST010_1.png','catalog-images/ST010_2.png','catalog-images/ST010_3.png'],
-  ST011: ['catalog-images/ST011_1.png','catalog-images/ST011_2.png','catalog-images/ST011_3.png'],
-  ST012: ['catalog-images/ST012_1.png','catalog-images/ST012_2.png','catalog-images/ST012_3.png'],
-  ST013: ['catalog-images/ST013_1.jpg','catalog-images/ST013_2.jpg','catalog-images/ST013_3.jpg','catalog-images/ST013_4.jpg'],
-  ST014: ['catalog-images/ST014_1.png','catalog-images/ST014_2.png','catalog-images/ST014_3.png'],
-  ST015: ['catalog-images/ST015_1.jpg','catalog-images/ST015_2.jpg','catalog-images/ST015_3.jpg','catalog-images/ST015_4.jpg'],
-  ST009: ['catalog-images/ST009_1.jpg','catalog-images/ST009_2.jpg','catalog-images/ST009_3.jpg'],
-  F002: ['catalog-images/F0002_1.png','catalog-images/F0002_2.png','catalog-images/F0002_3.png'],
-  F003: ['catalog-images/F0003_1.png','catalog-images/F0003_2.png','catalog-images/F0003_3.png'],
-  F004: ['catalog-images/F0004_1.png','catalog-images/F0004_2.png'],
-  F005: ['catalog-images/F0005_1.png','catalog-images/F0005_2.png','catalog-images/F0005_3.png'],
-  F006: ['catalog-images/F0006_1.png','catalog-images/F0006_2.png','catalog-images/F0006_3.png'],
-  F012: ['catalog-images/F0012_1.png','catalog-images/F0012_2.png','catalog-images/F0012_3.png'],
-  F013: ['catalog-images/F0013_1.png','catalog-images/F0013_2.png','catalog-images/F0013_3.png'],
-  SC014: ['catalog-images/SC014_1.jpg','catalog-images/SC014_2.jpg','catalog-images/SC014_3.jpg','catalog-images/SC014_4.jpg'],
-  SC015: ['catalog-images/SC015_1.jpg','catalog-images/SC015_2.jpg','catalog-images/SC015_3.jpg'],
-  SC016: ['catalog-images/SC016_1.jpg','catalog-images/SC016_2.jpg','catalog-images/SC016_3.jpg','catalog-images/SC016_4.jpg'],
-  SC019: ['catalog-images/SC019_1.jpg','catalog-images/SC019_2.jpg','catalog-images/SC019_3.jpg'],
-  SC020: ['catalog-images/SC020_1.jpg','catalog-images/SC020_2.jpg','catalog-images/SC020_3.jpg'],
-  SC021: ['catalog-images/SC021_1.jpg','catalog-images/SC021_2.jpg','catalog-images/SC021_3.jpg'],
-  SC022: ['catalog-images/SC022_1.jpg','catalog-images/SC022_2.jpg','catalog-images/SC022_3.jpg','catalog-images/SC022_4.jpg'],
-  SC023: ['catalog-images/SC023_1.jpg','catalog-images/SC023_2.jpg','catalog-images/SC023_3.jpg','catalog-images/SC023_4.jpg'],
-  SC024: ['catalog-images/SC024_1.jpg','catalog-images/SC024_2.jpg','catalog-images/SC024_3.jpg','catalog-images/SC024_4.jpg'],
-  SC025: ['catalog-images/SC025_1.jpg','catalog-images/SC025_2.jpg','catalog-images/SC025_3.jpg','catalog-images/SC025_4.jpg'],
-  SC026: ['catalog-images/SC026_1.jpg','catalog-images/SC026_2.jpg','catalog-images/SC026_3.jpg','catalog-images/SC026_4.jpg'],
+  ST008: ['catalog-images/ST008_1.jpg','catalog-images/ST008_2.jpg','catalog-images/ST008_3.jpg','catalog-images/ST008_4.jpg'],
+  SC004: ['catalog-images/SC004_1.jpg'],
+  AL002: ['catalog-images/AL002_1.jpg','catalog-images/AL002_2.jpg','catalog-images/AL002_3.jpg','catalog-images/AL002_4.jpg'],
+  F009: ['catalog-images/F009_1.jpg'],
   SC027: ['catalog-images/SC027_1.jpg','catalog-images/SC027_2.jpg','catalog-images/SC027_3.jpg','catalog-images/SC027_4.jpg'],
-  SF002: ['catalog-images/SF002_1.jpg','catalog-images/SF002_2.jpg','catalog-images/SF002_3.jpg','catalog-images/SF002_4.jpg'],
-  SF003: ['catalog-images/SF003_1.jpg','catalog-images/SF003_2.jpg','catalog-images/SF003_3.jpg'],
-  AL001: ['catalog-images/ALC001_1.jpg','catalog-images/ALC001_2.jpg','catalog-images/ALC001_3.jpg'],
-  AL003: ['catalog-images/AL003_1.jpg','catalog-images/AL003_2.jpg','catalog-images/AL003_3.jpg','catalog-images/AL003_4.jpg'],
-  AK001: ['catalog-images/AK001_1.jpg','catalog-images/AK001_2.jpg','catalog-images/AK001_3.jpg','catalog-images/AK001_4.jpg'],
-  AK002: ['catalog-images/AK002_1.jpg','catalog-images/AK002_2.jpg','catalog-images/AK002_3.jpg','catalog-images/AK002_4.jpg','catalog-images/AK002_5.jpg'],
+  SC026: ['catalog-images/SC026_1.jpg','catalog-images/SC026_2.jpg','catalog-images/SC026_3.jpg','catalog-images/SC026_4.jpg'],
+  SC025: ['catalog-images/SC025_1.jpg','catalog-images/SC025_2.jpg','catalog-images/SC025_3.jpg','catalog-images/SC025_4.jpg'],
+  SC024: ['catalog-images/SC024_1.jpg','catalog-images/SC024_2.jpg','catalog-images/SC024_3.jpg','catalog-images/SC024_4.jpg'],
+  SC023: ['catalog-images/SC023_1.jpg','catalog-images/SC023_2.jpg','catalog-images/SC023_3.jpg','catalog-images/SC023_4.jpg'],
+  SC022: ['catalog-images/SC022_1.jpg','catalog-images/SC022_2.jpg','catalog-images/SC022_3.jpg','catalog-images/SC022_4.jpg'],
+  SC021: ['catalog-images/SC021_1.jpg','catalog-images/SC021_2.jpg','catalog-images/SC021_3.jpg'],
+  SC020: ['catalog-images/SC020_1.jpg','catalog-images/SC020_2.jpg','catalog-images/SC020_3.jpg'],
+  SC019: ['catalog-images/SC019_1.jpg','catalog-images/SC019_2.jpg','catalog-images/SC019_3.jpg'],
+  SC016: ['catalog-images/SC016_1.jpg','catalog-images/SC016_2.jpg','catalog-images/SC016_3.jpg','catalog-images/SC016_4.jpg'],
+  SC015: ['catalog-images/SC015_1.jpg','catalog-images/SC015_2.jpg','catalog-images/SC015_3.jpg'],
+  ST015: ['catalog-images/ST015_1.jpg','catalog-images/ST015_2.jpg','catalog-images/ST015_3.jpg','catalog-images/ST015_4.jpg'],
+  SC014: ['catalog-images/SC014_1.jpg','catalog-images/SC014_2.jpg','catalog-images/SC014_3.jpg','catalog-images/SC014_4.jpg'],
+  ST014: ['catalog-images/ST014_1.png','catalog-images/ST014_2.png','catalog-images/ST014_3.png'],
+  SC013: ['catalog-images/SC013_1.jpg','catalog-images/SC013_2.jpg','catalog-images/SC013_3.jpg'],
+  ST013: ['catalog-images/ST013_1.jpg','catalog-images/ST013_2.jpg','catalog-images/ST013_3.jpg','catalog-images/ST013_4.jpg'],
+  SC012: ['catalog-images/SC012_1.png','catalog-images/SC012_2.png'],
+  ST012: ['catalog-images/ST012_1.png','catalog-images/ST012_2.png','catalog-images/ST012_3.png'],
+  SC011: ['catalog-images/SC011_1.png','catalog-images/SC011_2.png','catalog-images/SC011_3.png'],
+  ST011: ['catalog-images/ST011_1.png','catalog-images/ST011_2.png','catalog-images/ST011_3.png'],
+  SC010: ['catalog-images/SC010_1.png','catalog-images/SC010_2.png'],
+  F013: ['catalog-images/F0013_1.png','catalog-images/F0013_2.png','catalog-images/F0013_3.png'],
+  ST010: ['catalog-images/ST010_1.png','catalog-images/ST010_2.png','catalog-images/ST010_3.png'],
+  SC008: ['catalog-images/SC008_1.jpg'],
+  F012: ['catalog-images/F0012_1.png','catalog-images/F0012_2.png','catalog-images/F0012_3.png'],
+  ST009: ['catalog-images/ST009_1.jpg','catalog-images/ST009_2.jpg','catalog-images/ST009_3.jpg'],
+  SC007: ['catalog-images/SC007_1.jpg'],
+  F006: ['catalog-images/F0006_1.png','catalog-images/F0006_2.png','catalog-images/F0006_3.png'],
+  KST014: ['catalog-images/KST014_1.jpg'],
+  ST007: ['catalog-images/ST007_1.jpg','catalog-images/ST007_2.jpg','catalog-images/ST007_3.jpg','catalog-images/ST007_4.jpg'],
+  SC006: ['catalog-images/SC006_1.jpg'],
   ALS004: ['catalog-images/ALS004_1.jpg','catalog-images/ALS004_2.jpg','catalog-images/ALS004_3.jpg','catalog-images/ALS004_4.jpg'],
+  F005: ['catalog-images/F0005_1.png','catalog-images/F0005_2.png','catalog-images/F0005_3.png'],
+  KST013: ['catalog-images/KST013_1.jpg'],
+  ST003: ['catalog-images/ST003_1.jpg','catalog-images/ST003_2.jpg','catalog-images/ST003_3.jpg','catalog-images/ST003_4.jpg'],
+  SC003: ['catalog-images/SC003_1.png','catalog-images/SC003_2.png','catalog-images/SC003_3.png'],
   AL007: ['catalog-images/AL007_1.jpg','catalog-images/AL007_2.jpg','catalog-images/AL007_3.jpg'],
-  SH001: ['catalog-images/SH001_1.jpg','catalog-images/SH001_2.jpg','catalog-images/SH001_3.jpg','catalog-images/SH001_4.jpg'],
-  LT001: ['catalog-images/LT001_1.jpg','catalog-images/LT001_2.jpg','catalog-images/LT001_3.jpg'],
+  F004: ['catalog-images/F0004_1.png','catalog-images/F0004_2.png'],
+  KST012: ['catalog-images/KST012_1.jpg'],
+  SF003: ['catalog-images/SF003_1.jpg','catalog-images/SF003_2.jpg','catalog-images/SF003_3.jpg'],
+  ST002: ['catalog-images/ST002_1.jpg','catalog-images/ST002_2.jpg','catalog-images/ST002_3.jpg','catalog-images/ST002_4.jpg'],
+  SC002: ['catalog-images/SC002_1.png','catalog-images/SC002_2.png','catalog-images/SC002_3.png'],
+  AK002: ['catalog-images/AK002_1.jpg','catalog-images/AK002_2.jpg','catalog-images/AK002_3.jpg','catalog-images/AK002_4.jpg','catalog-images/AK002_5.jpg'],
+  AL003: ['catalog-images/AL003_1.jpg','catalog-images/AL003_2.jpg','catalog-images/AL003_3.jpg','catalog-images/AL003_4.jpg'],
+  F003: ['catalog-images/F0003_1.png','catalog-images/F0003_2.png','catalog-images/F0003_3.png'],
+  KST011: ['catalog-images/KST011_1.jpg'],
   JS001: ['catalog-images/JS001_1.jpg','catalog-images/JS001_2.jpg','catalog-images/JS001_3.jpg'],
-  KF003: ['catalog-images/KF003_1.jpg'],
-  KF002: ['catalog-images/KF002_1.jpg'],
-  KF001: ['catalog-images/KF001_1.jpg'],
-  LF003: ['catalog-images/LF003_1.jpg','catalog-images/LF003_2.jpg'],
-  LF002: ['catalog-images/LF002_1.jpg','catalog-images/LF002_2.jpg'],
-  LF001: ['catalog-images/LF001_1.jpg','catalog-images/LF001_2.jpg'],
+  LT001: ['catalog-images/LT001_1.jpg','catalog-images/LT001_2.jpg','catalog-images/LT001_3.jpg'],
+  SH001: ['catalog-images/SH001_1.jpg','catalog-images/SH001_2.jpg','catalog-images/SH001_3.jpg','catalog-images/SH001_4.jpg'],
+  SF002: ['catalog-images/SF002_1.jpg','catalog-images/SF002_2.jpg','catalog-images/SF002_3.jpg','catalog-images/SF002_4.jpg'],
+  ST001: ['catalog-images/ST001_1.jpg','catalog-images/ST001_2.jpg','catalog-images/ST001_3.jpg'],
+  SC001: ['catalog-images/SC001_1.png','catalog-images/SC001_2.png','catalog-images/SC001_3.png'],
+  AK001: ['catalog-images/AK001_1.jpg','catalog-images/AK001_2.jpg','catalog-images/AK001_3.jpg','catalog-images/AK001_4.jpg'],
+  AL001: ['catalog-images/ALC001_1.jpg','catalog-images/ALC001_2.jpg','catalog-images/ALC001_3.jpg'],
+  F002: ['catalog-images/F0002_1.png','catalog-images/F0002_2.png','catalog-images/F0002_3.png'],
+  F047: ['catalog-images/F047_1.jpg','catalog-images/F047_2.jpg'],
+  F046: ['catalog-images/F046_1.jpg','catalog-images/F046_2.jpg'],
+  F042: ['catalog-images/F042_1.jpg','catalog-images/F042_2.jpg'],
+  F041: ['catalog-images/F041_1.jpg','catalog-images/F041_2.jpg'],
+  CS024: ['catalog-images/CS024_1.jpg'],
+  KCS009: ['catalog-images/KCS009_1.jpg'],
+  F038: ['catalog-images/F038_1.jpg'],
+  CS023: ['catalog-images/CS023_1.jpg'],
+  KCS008: ['catalog-images/KCS008_1.jpg'],
+  F037: ['catalog-images/F037_1.jpg'],
+  CS022: ['catalog-images/CS022_1.jpg'],
+  KCS007: ['catalog-images/KCS007_1.jpg'],
+  F036: ['catalog-images/F036_1.jpg'],
+  CS021: ['catalog-images/CS021_1.jpg'],
+  KCS006: ['catalog-images/KCS006_1.jpg'],
+  F035: ['catalog-images/F035_1.jpg'],
+  LF007: ['catalog-images/LF007_1.jpg'],
+  CS020: ['catalog-images/CS020_1.jpg'],
+  KCS005: ['catalog-images/KCS005_1.jpg'],
+  F032: ['catalog-images/F032_1.jpg'],
+  LF006: ['catalog-images/LF006_1.jpg'],
+  CS017: ['catalog-images/CS017_1.jpg'],
+  KCS004: ['catalog-images/KCS004_1.jpg'],
+  ST030: ['catalog-images/ST030_1.jpg'],
+  F008: ['catalog-images/F008_1.jpg','catalog-images/F008_2.jpg'],
+  LF005: ['catalog-images/LF005_1.jpg'],
+  CS016: ['catalog-images/CS016_1.jpg'],
+  KJS001: ['catalog-images/KJS001_1.jpg'],
+  KCS003: ['catalog-images/KCS003_1.jpg'],
+  KF013: ['catalog-images/KF013_1.jpg'],
+  SS004: ['catalog-images/SS004_1.jpg'],
+  LS004: ['catalog-images/LS004_1.jpg'],
+  SF011: ['catalog-images/SF011_1.jpg'],
+  ST029: ['catalog-images/ST029_1.jpg'],
+  AL017: ['catalog-images/AL017_1.jpg'],
+  F001: ['catalog-images/F001_1.jpg'],
+  LF004: ['catalog-images/LF004_1.jpg'],
+  CS015: ['catalog-images/CS015_1.jpg','catalog-images/CS015_2.jpg'],
+  F045: ['catalog-images/F045_1.jpg','catalog-images/F045_2.jpg'],
+  ST031: ['catalog-images/ST031_1.jpg','catalog-images/ST031_2.jpg'],
+  F044: ['catalog-images/F044_1.jpg','catalog-images/F044_2.jpg'],
+  ST028: ['catalog-images/ST028_1.jpg','catalog-images/ST028_2.jpg'],
+  F043: ['catalog-images/F043_1.jpg','catalog-images/F043_2.jpg'],
+  CS019: ['catalog-images/CS019_1.jpg'],
+  ST027: ['catalog-images/ST027_1.jpg','catalog-images/ST027_2.jpg'],
+  F040: ['catalog-images/F040_1.jpg','catalog-images/F040_2.jpg'],
+  CS018: ['catalog-images/CS018_1.jpg'],
+  ST026: ['catalog-images/ST026_1.jpg'],
+  F039: ['catalog-images/F039_1.jpg','catalog-images/F039_2.jpg','catalog-images/F039_3.jpg'],
+  CS014: ['catalog-images/CS014_1.jpg'],
+  ST025: ['catalog-images/ST025_1.jpg'],
+  F034: ['catalog-images/F034_1.jpg'],
+  CS013: ['catalog-images/CS013_1.jpg'],
+  ST024: ['catalog-images/ST024_1.jpg','catalog-images/ST024_2.jpg'],
+  ALS007: ['catalog-images/ALS007_1.jpg'],
+  F031: ['catalog-images/F031_1.jpg'],
+  CS012: ['catalog-images/CS012_1.jpg'],
+  KF012: ['catalog-images/KF012_1.jpg'],
+  ST023: ['catalog-images/ST023_1.jpg'],
+  ALS006: ['catalog-images/ALS006_1.jpg'],
+  F030: ['catalog-images/F030_1.jpg'],
+  CS011: ['catalog-images/CS011_1.jpg'],
+  KST010: ['catalog-images/KST010_1.jpg'],
+  KF010: ['catalog-images/KF010_1.jpg'],
+  MK012: ['catalog-images/MK012_1.jpg'],
+  ST022: ['catalog-images/ST022_1.jpg'],
+  ALS005: ['catalog-images/ALS005_1.jpg'],
+  F029: ['catalog-images/F029_1.jpg'],
+  CS010: ['catalog-images/CS010_1.jpg'],
+  KST009: ['catalog-images/KST009_1.jpg'],
+  KF009: ['catalog-images/KF009_1.jpg'],
+  MK011: ['catalog-images/MK011_1.jpg'],
+  ST021: ['catalog-images/ST021_1.jpg'],
+  AL016: ['catalog-images/AL016_1.jpg'],
+  F027: ['catalog-images/F027_1.jpg','catalog-images/F027_2.jpg'],
+  CS009: ['catalog-images/CS009_1.jpg'],
+  KST008: ['catalog-images/KST008_1.jpg'],
+  KF008: ['catalog-images/KF008_1.jpg'],
+  MK010: ['catalog-images/MK010_1.jpg'],
+  ST020: ['catalog-images/ST020_1.jpg'],
+  AL015: ['catalog-images/AL015_1.jpg'],
+  F026: ['catalog-images/F026_1.jpg','catalog-images/F026_2.jpg'],
+  CS008: ['catalog-images/CS008_1.jpg'],
+  KST007: ['catalog-images/KST007_1.jpg'],
+  KF007: ['catalog-images/KF007_1.jpg'],
+  MK009: ['catalog-images/MK009_1.jpg'],
+  ST019: ['catalog-images/ST019_1.jpg'],
+  SC033: ['catalog-images/SC033_1.jpg'],
+  AL014: ['catalog-images/AL014_1.jpg'],
+  F025: ['catalog-images/F025_1.jpg'],
+  CS007: ['catalog-images/CS007_1.jpg'],
+  KST006: ['catalog-images/KST006_1.jpg'],
+  KF006: ['catalog-images/KF006_1.jpg'],
+  MK008: ['catalog-images/MK008_1.jpg'],
+  ST017: ['catalog-images/ST017_1.jpg'],
+  SC031: ['catalog-images/SC031_1.jpg'],
+  AL013: ['catalog-images/AL013_1.jpg'],
+  F024: ['catalog-images/F024_1.jpg','catalog-images/F024_2.jpg'],
+  CS006: ['catalog-images/CS006_1.jpg'],
   BK005: ['catalog-images/BK005_1.jpg'],
+  KST005: ['catalog-images/KST005_1.jpg'],
+  KF005: ['catalog-images/KF005_1.jpg'],
+  MK007: ['catalog-images/MK007_1.jpg'],
+  ST016: ['catalog-images/ST016_1.jpg'],
+  SC030: ['catalog-images/SC030_1.jpg'],
+  AL012: ['catalog-images/AL012_1.jpg'],
+  F023: ['catalog-images/F023_1.jpg','catalog-images/F023_2.jpg'],
+  CS005: ['catalog-images/CS005_1.jpg'],
   BK004: ['catalog-images/BK004_1.jpg'],
+  KST004: ['catalog-images/KST004_1.jpg'],
+  KF004: ['catalog-images/KF004_1.jpg'],
+  MK006: ['catalog-images/MK006_1.jpg'],
+  ST006: ['catalog-images/ST006_1.jpg'],
+  SC029: ['catalog-images/SC029_1.jpg'],
+  AL011: ['catalog-images/AL011_1.jpg','catalog-images/AL011_2.jpg'],
+  F022: ['catalog-images/F022_1.jpg','catalog-images/F022_2.jpg'],
+  CS004: ['catalog-images/CS004_1.jpg'],
   BK003: ['catalog-images/BK003_1.jpg'],
+  KST003: ['catalog-images/KST003_1.jpg'],
+  KF003: ['catalog-images/KF003_1.jpg'],
+  MK005: ['catalog-images/MK005_1.jpg'],
+  SS003: ['catalog-images/SS003_1.jpg'],
+  LS003: ['catalog-images/LS003_1.jpg'],
+  ST005: ['catalog-images/ST005_1.jpg'],
+  SC028: ['catalog-images/SC028_1.jpg'],
+  AL010: ['catalog-images/AL010_1.jpg'],
+  F021: ['catalog-images/F021_1.jpg'],
+  LF003: ['catalog-images/LF003_1.jpg','catalog-images/LF003_2.jpg'],
+  CS003: ['catalog-images/CS003_1.jpg'],
   BK002: ['catalog-images/BK002_1.jpg'],
+  KST002: ['catalog-images/KST002_1.jpg'],
+  KF002: ['catalog-images/KF002_1.jpg'],
+  MK004: ['catalog-images/MK004_1.jpg'],
+  SH003: ['catalog-images/SH003_1.jpg'],
+  SS002: ['catalog-images/SS002_1.jpg'],
+  LS002: ['catalog-images/LS002_1.jpg'],
+  ST004: ['catalog-images/ST004_1.jpg'],
+  SC018: ['catalog-images/SC018_1.jpg'],
+  AK004: ['catalog-images/AK004_1.jpg'],
+  AL009: ['catalog-images/AL009_1.jpg'],
+  F020: ['catalog-images/F020_1.jpg'],
+  LF002: ['catalog-images/LF002_1.jpg','catalog-images/LF002_2.jpg'],
+  CS002: ['catalog-images/CS002_1.jpg'],
   BK001: ['catalog-images/BK001_1.jpg'],
   KCS002: ['catalog-images/KCS002_1.jpg'],
-  KST014: ['catalog-images/KST014_1.jpg'],
-  KST013: ['catalog-images/KST013_1.jpg'],
-  KST012: ['catalog-images/KST012_1.jpg'],
-  KST011: ['catalog-images/KST011_1.jpg'],
-  KST010: ['catalog-images/KST010_1.jpg'],
-  KST009: ['catalog-images/KST009_1.jpg'],
-  KST008: ['catalog-images/KST008_1.jpg'],
-  KST007: ['catalog-images/KST007_1.jpg'],
-  KST006: ['catalog-images/KST006_1.jpg'],
-  KST005: ['catalog-images/KST005_1.jpg'],
-  KST004: ['catalog-images/KST004_1.jpg'],
-  KST003: ['catalog-images/KST003_1.jpg'],
-  KST002: ['catalog-images/KST002_1.jpg'],
   KST001: ['catalog-images/KST001_1.jpg'],
-  KF012: ['catalog-images/KF012_1.jpg'],
-  KF010: ['catalog-images/KF010_1.jpg'],
-  KF009: ['catalog-images/KF009_1.jpg'],
-  KF008: ['catalog-images/KF008_1.jpg'],
-  KF007: ['catalog-images/KF007_1.jpg'],
-  KF006: ['catalog-images/KF006_1.jpg'],
-  KF005: ['catalog-images/KF005_1.jpg'],
-  KF004: ['catalog-images/KF004_1.jpg'],
-  MK012: ['catalog-images/MK012_1.jpg'],
-  MK011: ['catalog-images/MK011_1.jpg'],
-  MK010: ['catalog-images/MK010_1.jpg'],
-  MK009: ['catalog-images/MK009_1.jpg'],
-  MK008: ['catalog-images/MK008_1.jpg'],
-  MK007: ['catalog-images/MK007_1.jpg'],
-  MK006: ['catalog-images/MK006_1.jpg'],
-  MK005: ['catalog-images/MK005_1.jpg'],
-  MK004: ['catalog-images/MK004_1.jpg'],
+  KF001: ['catalog-images/KF001_1.jpg'],
   MK003: ['catalog-images/MK003_1.jpg'],
   WMK001: ['catalog-images/WMK001_1.jpg'],
-  SH003: ['catalog-images/SH003_1.jpg'],
   SH002: ['catalog-images/SH002_1.jpg'],
-  SS003: ['catalog-images/SS003_1.jpg'],
-  SS002: ['catalog-images/SS002_1.jpg'],
   SS001: ['catalog-images/SS001_1.jpg'],
-  LS003: ['catalog-images/LS003_1.jpg'],
-  LS002: ['catalog-images/LS002_1.jpg'],
   LS001: ['catalog-images/LS001_1.jpg'],
-  CS019: ['catalog-images/CS019_1.jpg'],
-  CS018: ['catalog-images/CS018_1.jpg'],
-  CS014: ['catalog-images/CS014_1.jpg'],
-  CS013: ['catalog-images/CS013_1.jpg'],
-  CS012: ['catalog-images/CS012_1.jpg'],
-  CS011: ['catalog-images/CS011_1.jpg'],
-  CS010: ['catalog-images/CS010_1.jpg'],
-  CS009: ['catalog-images/CS009_1.jpg'],
-  CS008: ['catalog-images/CS008_1.jpg'],
-  CS007: ['catalog-images/CS007_1.jpg'],
-  CS006: ['catalog-images/CS006_1.jpg'],
-  CS005: ['catalog-images/CS005_1.jpg'],
-  CS004: ['catalog-images/CS004_1.jpg'],
-  CS003: ['catalog-images/CS003_1.jpg'],
-  CS002: ['catalog-images/CS002_1.jpg'],
-  CS001: ['catalog-images/CS001_1.jpg'],
-  ALS007: ['catalog-images/ALS007_1.jpg'],
-  ALS006: ['catalog-images/ALS006_1.jpg'],
-  ALS005: ['catalog-images/ALS005_1.jpg'],
-  AL016: ['catalog-images/AL016_1.jpg'],
-  AL015: ['catalog-images/AL015_1.jpg'],
-  AL014: ['catalog-images/AL014_1.jpg'],
-  AL013: ['catalog-images/AL013_1.jpg'],
-  AL012: ['catalog-images/AL012_1.jpg'],
-  AL011: ['catalog-images/AL011_1.jpg','catalog-images/AL011_2.jpg'],
-  AL010: ['catalog-images/AL010_1.jpg'],
-  AL009: ['catalog-images/AL009_1.jpg'],
-  AL008: ['catalog-images/AL008_1.jpg'],
-  AK004: ['catalog-images/AK004_1.jpg'],
-  AK003: ['catalog-images/AK003_1.jpg'],
   SF012: ['catalog-images/SF012_1.jpg'],
-  F045: ['catalog-images/F045_1.jpg','catalog-images/F045_2.jpg'],
-  F044: ['catalog-images/F044_1.jpg','catalog-images/F044_2.jpg'],
-  F043: ['catalog-images/F043_1.jpg','catalog-images/F043_2.jpg'],
-  F040: ['catalog-images/F040_1.jpg','catalog-images/F040_2.jpg'],
-  F039: ['catalog-images/F039_1.jpg','catalog-images/F039_2.jpg','catalog-images/F039_3.jpg'],
-  F034: ['catalog-images/F034_1.jpg'],
-  F031: ['catalog-images/F031_1.jpg'],
-  F030: ['catalog-images/F030_1.jpg'],
-  F029: ['catalog-images/F029_1.jpg'],
-  F027: ['catalog-images/F027_1.jpg','catalog-images/F027_2.jpg'],
-  F026: ['catalog-images/F026_1.jpg','catalog-images/F026_2.jpg'],
-  F025: ['catalog-images/F025_1.jpg'],
-  F024: ['catalog-images/F024_1.jpg','catalog-images/F024_2.jpg'],
-  F023: ['catalog-images/F023_1.jpg','catalog-images/F023_2.jpg'],
-  F022: ['catalog-images/F022_1.jpg','catalog-images/F022_2.jpg'],
-  F021: ['catalog-images/F021_1.jpg'],
-  F020: ['catalog-images/F020_1.jpg'],
-  F007: ['catalog-images/F007_1.jpg'],
-  ST031: ['catalog-images/ST031_1.jpg','catalog-images/ST031_2.jpg'],
-  ST028: ['catalog-images/ST028_1.jpg','catalog-images/ST028_2.jpg'],
-  ST027: ['catalog-images/ST027_1.jpg','catalog-images/ST027_2.jpg'],
-  ST026: ['catalog-images/ST026_1.jpg'],
-  ST025: ['catalog-images/ST025_1.jpg'],
-  ST024: ['catalog-images/ST024_1.jpg','catalog-images/ST024_2.jpg'],
-  ST023: ['catalog-images/ST023_1.jpg'],
-  ST022: ['catalog-images/ST022_1.jpg'],
-  ST021: ['catalog-images/ST021_1.jpg'],
-  ST020: ['catalog-images/ST020_1.jpg'],
-  ST019: ['catalog-images/ST019_1.jpg'],
-  ST017: ['catalog-images/ST017_1.jpg'],
-  ST016: ['catalog-images/ST016_1.jpg'],
-  ST006: ['catalog-images/ST006_1.jpg'],
-  ST005: ['catalog-images/ST005_1.jpg'],
-  ST004: ['catalog-images/ST004_1.jpg'],
   ST000: ['catalog-images/ST000_1.jpg'],
-  SC033: ['catalog-images/SC033_1.jpg'],
-  SC031: ['catalog-images/SC031_1.jpg'],
-  SC030: ['catalog-images/SC030_1.jpg'],
-  SC029: ['catalog-images/SC029_1.jpg'],
-  SC028: ['catalog-images/SC028_1.jpg'],
-  SC018: ['catalog-images/SC018_1.jpg'],
   SC017: ['catalog-images/SC017_1.jpg'],
+  AK003: ['catalog-images/AK003_1.jpg'],
+  AL008: ['catalog-images/AL008_1.jpg'],
+  F007: ['catalog-images/F007_1.jpg'],
+  LF001: ['catalog-images/LF001_1.jpg','catalog-images/LF001_2.jpg'],
+  CS001: ['catalog-images/CS001_1.jpg'],
 };
 
 // Per-SKU size list (sheet columns) — overrides SERIES_META.sizes
 const CATALOG_SIZES = {
-  SC004: ['XS','S','M','L','XL','XXL'],
-  SC005: ['XS','S','M','L','XL','XXL'],
   SC009: ['XS','S','M','L','XL','XXL'],
-  ST008: ['XS','S','M','L','XL','XXL'],
-  ST029: ['XS','S','M','L','XL','XXL'],
-  ST030: ['XS','S','M','L','XL','XXL'],
-  F001: ['XS','S','M','L','XL','XXL'],
-  F008: ['XS','S','M','L','XL','XXL'],
-  F009: ['XS','S','M','L','XL','XXL'],
-  F032: ['XS','S','M','L','XL','XXL'],
-  F035: ['XS','S','M','L','XL','XXL'],
-  F036: ['XS','S','M','L','XL','XXL'],
-  F037: ['XS','S','M','L','XL','XXL'],
-  F038: ['XS','S','M','L','XL','XXL'],
-  F041: ['XS','S','M','L','XL','XXL'],
-  F042: ['XS','S','M','L','XL','XXL'],
-  F046: ['XS','S','M','L','XL','XXL'],
-  F047: ['XS','S','M','L','XL','XXL'],
-  SF011: ['XS','S','M','L','XL','XXL'],
-  LF004: ['XS','S','M','L','XL','XXL'],
-  LF005: ['XS','S','M','L','XL','XXL'],
-  LF006: ['XS','S','M','L','XL','XXL'],
-  LF007: ['XS','S','M','L','XL','XXL'],
-  AL002: ['XS','S','M','L','XL','XXL'],
-  AL017: ['XS','S','M','L','XL','XXL'],
-  CS015: ['XS','S','M','L','XL','XXL'],
-  CS016: ['XS','S','M','L','XL','XXL'],
-  CS017: ['XS','S','M','L','XL','XXL'],
-  CS020: ['XS','S','M','L','XL','XXL'],
-  CS021: ['XS','S','M','L','XL','XXL'],
-  CS022: ['XS','S','M','L','XL','XXL'],
-  CS023: ['XS','S','M','L','XL','XXL'],
-  CS024: ['XS','S','M','L','XL','XXL'],
-  LS004: ['XS','S','M','L','XL','XXL'],
-  SS004: ['XS','S','M','L','XL','XXL'],
-  KF013: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  SC005: ['XS','S','M','L','XL','XXL'],
   KST015: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS003: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS004: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS005: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS006: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS007: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS008: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KCS009: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KJS001: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  SC001: ['XS','S','M','L','XL','XXL'],
-  SC003: ['XS','S','M','L','XL','XXL'],
-  SC006: ['XS','S','M','L','XL','XXL'],
-  SC007: ['XS','S','M','L','XL','XXL'],
-  SC008: ['XS','S','M','L','XL','XXL'],
-  SC010: ['XS','S','M','L','XL','XXL'],
-  SC011: ['XS','S','M','L','XL','XXL'],
-  SC012: ['XS','S','M','L','XL','XXL'],
-  SC002: ['XS','S','M','L','XL','XXL'],
-  SC013: ['XS','S','M','L','XL','XXL'],
-  ST001: ['XS','S','M','L','XL','XXL'],
-  ST002: ['XS','S','M','L','XL','XXL'],
-  ST003: ['XS','S','M','L','XL','XXL'],
-  ST007: ['XS','S','M','L','XL','XXL'],
-  ST010: ['XS','S','M','L','XL','XXL'],
-  ST011: ['XS','S','M','L','XL','XXL'],
-  ST012: ['XS','S','M','L','XL','XXL'],
-  ST013: ['XS','S','M','L','XL','XXL'],
-  ST014: ['XS','S','M','L','XL','XXL'],
-  ST015: ['XS','S','M','L','XL','XXL'],
-  ST009: ['XS','S','M','L','XL','XXL'],
-  F002: ['XS','S','M','L','XL','XXL'],
-  F003: ['XS','S','M','L','XL','XXL'],
-  F004: ['XS','S','M','L','XL','XXL'],
-  F005: ['XS','S','M','L','XL','XXL'],
-  F006: ['XS','S','M','L','XL','XXL'],
-  F012: ['XS','S','M','L','XL','XXL'],
-  F013: ['XS','S','M','L','XL','XXL'],
-  SC014: ['XS','S','M','L','XL','XXL'],
-  SC015: ['XS','S','M','L','XL','XXL'],
-  SC016: ['XS','S','M','L','XL','XXL'],
-  SC019: ['XS','S','M','L','XL','XXL'],
-  SC020: ['XS','S','M','L','XL','XXL'],
-  SC021: ['XS','S','M','L','XL','XXL'],
-  SC022: ['XS','S','M','L','XL','XXL'],
-  SC023: ['XS','S','M','L','XL','XXL'],
-  SC024: ['XS','S','M','L','XL','XXL'],
-  SC025: ['XS','S','M','L','XL','XXL'],
-  SC026: ['XS','S','M','L','XL','XXL'],
+  ST008: ['XS','S','M','L','XL','XXL'],
+  SC004: ['XS','S','M','L','XL','XXL'],
+  AL002: ['XS','S','M','L','XL','XXL'],
+  F009: ['XS','S','M','L','XL','XXL'],
   SC027: ['XS','S','M','L','XL','XXL'],
-  SF002: ['XS','S','M','L','XL','XXL'],
-  SF003: ['XS','S','M','L','XL','XXL'],
-  AL001: ['XS','S','M','L','XL','XXL'],
-  AL003: ['XS','S','M','L','XL','XXL'],
-  AK001: ['XS','S','M','L','XL','XXL'],
-  AK002: ['XS','S','M','L','XL','XXL'],
+  SC026: ['XS','S','M','L','XL','XXL'],
+  SC025: ['XS','S','M','L','XL','XXL'],
+  SC024: ['XS','S','M','L','XL','XXL'],
+  SC023: ['XS','S','M','L','XL','XXL'],
+  SC022: ['XS','S','M','L','XL','XXL'],
+  SC021: ['XS','S','M','L','XL','XXL'],
+  SC020: ['XS','S','M','L','XL','XXL'],
+  SC019: ['XS','S','M','L','XL','XXL'],
+  SC016: ['XS','S','M','L','XL','XXL'],
+  SC015: ['XS','S','M','L','XL','XXL'],
+  ST015: ['XS','S','M','L','XL','XXL'],
+  SC014: ['XS','S','M','L','XL','XXL'],
+  ST014: ['XS','S','M','L','XL','XXL'],
+  SC013: ['XS','S','M','L','XL','XXL'],
+  ST013: ['XS','S','M','L','XL','XXL'],
+  SC012: ['XS','S','M','L','XL','XXL'],
+  ST012: ['XS','S','M','L','XL','XXL'],
+  SC011: ['XS','S','M','L','XL','XXL'],
+  ST011: ['XS','S','M','L','XL','XXL'],
+  SC010: ['XS','S','M','L','XL','XXL'],
+  F013: ['XS','S','M','L','XL','XXL'],
+  ST010: ['XS','S','M','L','XL','XXL'],
+  SC008: ['XS','S','M','L','XL','XXL'],
+  F012: ['XS','S','M','L','XL','XXL'],
+  ST009: ['XS','S','M','L','XL','XXL'],
+  SC007: ['XS','S','M','L','XL','XXL'],
+  F006: ['XS','S','M','L','XL','XXL'],
+  KST014: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  ST007: ['XS','S','M','L','XL','XXL'],
+  SC006: ['XS','S','M','L','XL','XXL'],
   ALS004: ['XS','S','M','L','XL','XXL'],
+  F005: ['XS','S','M','L','XL','XXL'],
+  KST013: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  ST003: ['XS','S','M','L','XL','XXL'],
+  SC003: ['XS','S','M','L','XL','XXL'],
   AL007: ['XS','S','M','L','XL','XXL'],
-  SH001: ['XS','S','M','L','XL','XXL'],
-  LT001: ['XS','S','M','L','XL','XXL'],
+  F004: ['XS','S','M','L','XL','XXL'],
+  KST012: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  SF003: ['XS','S','M','L','XL','XXL'],
+  ST002: ['XS','S','M','L','XL','XXL'],
+  SC002: ['XS','S','M','L','XL','XXL'],
+  AK002: ['XS','S','M','L','XL','XXL'],
+  AL003: ['XS','S','M','L','XL','XXL'],
+  F003: ['XS','S','M','L','XL','XXL'],
+  KST011: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
   JS001: ['XS','S','M','L','XL','XXL'],
-  KF003: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF002: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF001: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  LF003: ['XS','S','M','L','XL','XXL'],
-  LF002: ['XS','S','M','L','XL','XXL'],
-  LF001: ['XS','S','M','L','XL','XXL'],
+  LT001: ['XS','S','M','L','XL','XXL'],
+  SH001: ['XS','S','M','L','XL','XXL'],
+  SF002: ['XS','S','M','L','XL','XXL'],
+  ST001: ['XS','S','M','L','XL','XXL'],
+  SC001: ['XS','S','M','L','XL','XXL'],
+  AK001: ['XS','S','M','L','XL','XXL'],
+  AL001: ['XS','S','M','L','XL','XXL'],
+  F002: ['XS','S','M','L','XL','XXL'],
+  F047: ['XS','S','M','L','XL','XXL'],
+  F046: ['XS','S','M','L','XL','XXL'],
+  F042: ['XS','S','M','L','XL','XXL'],
+  F041: ['XS','S','M','L','XL','XXL'],
+  CS024: ['XS','S','M','L','XL','XXL'],
+  KCS009: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  F038: ['XS','S','M','L','XL','XXL'],
+  CS023: ['XS','S','M','L','XL','XXL'],
+  KCS008: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  F037: ['XS','S','M','L','XL','XXL'],
+  CS022: ['XS','S','M','L','XL','XXL'],
+  KCS007: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  F036: ['XS','S','M','L','XL','XXL'],
+  CS021: ['XS','S','M','L','XL','XXL'],
+  KCS006: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  F035: ['XS','S','M','L','XL','XXL'],
+  LF007: ['XS','S','M','L','XL','XXL'],
+  CS020: ['XS','S','M','L','XL','XXL'],
+  KCS005: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  F032: ['XS','S','M','L','XL','XXL'],
+  LF006: ['XS','S','M','L','XL','XXL'],
+  CS017: ['XS','S','M','L','XL','XXL'],
+  KCS004: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  ST030: ['XS','S','M','L','XL','XXL'],
+  F008: ['XS','S','M','L','XL','XXL'],
+  LF005: ['XS','S','M','L','XL','XXL'],
+  CS016: ['XS','S','M','L','XL','XXL'],
+  KJS001: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KCS003: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KF013: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  SS004: ['XS','S','M','L','XL','XXL'],
+  LS004: ['XS','S','M','L','XL','XXL'],
+  SF011: ['XS','S','M','L','XL','XXL'],
+  ST029: ['XS','S','M','L','XL','XXL'],
+  AL017: ['XS','S','M','L','XL','XXL'],
+  F001: ['XS','S','M','L','XL','XXL'],
+  LF004: ['XS','S','M','L','XL','XXL'],
+  CS015: ['XS','S','M','L','XL','XXL'],
+  F045: ['XS','S','M','L','XL','XXL'],
+  ST031: ['XS','S','M','L','XL','XXL'],
+  F044: ['XS','S','M','L','XL','XXL'],
+  ST028: ['XS','S','M','L','XL','XXL'],
+  F043: ['XS','S','M','L','XL','XXL'],
+  CS019: ['XS','S','M','L','XL','XXL'],
+  ST027: ['XS','S','M','L','XL','XXL'],
+  F040: ['XS','S','M','L','XL','XXL'],
+  CS018: ['XS','S','M','L','XL','XXL'],
+  ST026: ['XS','S','M','L','XL','XXL'],
+  F039: ['XS','S','M','L','XL','XXL'],
+  CS014: ['XS','S','M','L','XL','XXL'],
+  ST025: ['XS','S','M','L','XL','XXL'],
+  F034: ['XS','S','M','L','XL','XXL'],
+  CS013: ['XS','S','M','L','XL','XXL'],
+  ST024: ['XS','S','M','L','XL','XXL'],
+  ALS007: ['XS','S','M','L','XL','XXL'],
+  F031: ['XS','S','M','L','XL','XXL'],
+  CS012: ['XS','S','M','L','XL','XXL'],
+  KF012: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  ST023: ['XS','S','M','L','XL','XXL'],
+  ALS006: ['XS','S','M','L','XL','XXL'],
+  F030: ['XS','S','M','L','XL','XXL'],
+  CS011: ['XS','S','M','L','XL','XXL'],
+  KST010: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF010: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK012: ['S','M','L','XL','XXL'],
+  ST022: ['XS','S','M','L','XL','XXL'],
+  ALS005: ['XS','S','M','L','XL','XXL'],
+  F029: ['XS','S','M','L','XL','XXL'],
+  CS010: ['XS','S','M','L','XL','XXL'],
+  KST009: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF009: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK011: ['S','M','L','XL','XXL'],
+  ST021: ['XS','S','M','L','XL','XXL'],
+  AL016: ['XS','S','M','L','XL','XXL'],
+  F027: ['XS','S','M','L','XL','XXL'],
+  CS009: ['XS','S','M','L','XL','XXL'],
+  KST008: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF008: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  MK010: ['S','M','L','XL','XXL'],
+  ST020: ['XS','S','M','L','XL','XXL'],
+  AL015: ['XS','S','M','L','XL','XXL'],
+  F026: ['XS','S','M','L','XL','XXL'],
+  CS008: ['XS','S','M','L','XL','XXL'],
+  KST007: ['7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF007: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  MK009: ['S','M','L','XL','XXL'],
+  ST019: ['XS','S','M','L','XL','XXL'],
+  SC033: ['XS','S','M','L','XL','XXL'],
+  AL014: ['XS','S','M','L','XL','XXL'],
+  F025: ['XS','S','M','L','XL','XXL'],
+  CS007: ['XS','S','M','L','XL','XXL'],
+  KST006: ['7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF006: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK008: ['S','M','L','XL','XXL'],
+  ST017: ['XS','S','M','L','XL','XXL'],
+  SC031: ['XS','S','M','L','XL','XXL'],
+  AL013: ['XS','S','M','L','XL','XXL'],
+  F024: ['XS','S','M','L','XL','XXL'],
+  CS006: ['XS','S','M','L','XL','XXL'],
   BK005: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KST005: ['7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF005: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK007: ['S','M','L','XL','XXL'],
+  ST016: ['XS','S','M','L','XL','XXL'],
+  SC030: ['XS','S','M','L','XL','XXL'],
+  AL012: ['XS','S','M','L','XL','XXL'],
+  F023: ['XS','S','M','L','XL','XXL'],
+  CS005: ['XS','S','M','L','XL','XXL'],
   BK004: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KST004: ['7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF004: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK006: ['S','M','L','XL','XXL'],
+  ST006: ['XS','S','M','L','XL','XXL'],
+  SC029: ['XS','S','M','L','XL','XXL'],
+  AL011: ['XS','S','M','L','XL','XXL'],
+  F022: ['XS','S','M','L','XL','XXL'],
+  CS004: ['XS','S','M','L','XL','XXL'],
   BK003: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KST003: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF003: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK005: ['S','M','L','XL','XXL'],
+  SS003: ['XS','S','M','L','XL','XXL'],
+  LS003: ['XS','S','M','L','XL','XXL'],
+  ST005: ['XS','S','M','L','XL','XXL'],
+  SC028: ['XS','S','M','L','XL','XXL'],
+  AL010: ['XS','S','M','L','XL','XXL'],
+  F021: ['XS','S','M','L','XL','XXL'],
+  LF003: ['XS','S','M','L','XL','XXL'],
+  CS003: ['XS','S','M','L','XL','XXL'],
   BK002: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
+  KST002: ['7-8yr','9-10yr','11-12yr','13-14yr'],
+  KF002: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK004: ['S','M','L','XL','XXL'],
+  SH003: ['XS','S','M','L','XL','XXL'],
+  SS002: ['XS','S','M','L','XL','XXL'],
+  LS002: ['XS','S','M','L','XL','XXL'],
+  ST004: ['XS','S','M','L','XL','XXL'],
+  SC018: ['XS','S','M','L','XL','XXL'],
+  AK004: ['XS','S','M','L','XL','XXL'],
+  AL009: ['XS','S','M','L','XL','XXL'],
+  F020: ['XS','S','M','L','XL','XXL'],
+  LF002: ['XS','S','M','L','XL','XXL'],
+  CS002: ['XS','S','M','L','XL','XXL'],
   BK001: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
   KCS002: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KST014: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KST013: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KST012: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST011: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST010: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST009: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST008: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST007: ['7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST006: ['7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST005: ['7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST004: ['7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST003: ['5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KST002: ['7-8yr','9-10yr','11-12yr','13-14yr'],
   KST001: ['7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF012: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF010: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF009: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF008: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KF007: ['1-2yr','3-4yr','5-6yr','7-8yr','9-10yr'],
-  KF006: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF005: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  KF004: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
-  MK012: ['XS','S','M','L','XL','XXL'],
-  MK011: ['XS','S','M','L','XL','XXL'],
-  MK010: ['XS','S','M','L','XL','XXL'],
-  MK009: ['XS','S','M','L','XL','XXL'],
-  MK008: ['XS','S','M','L','XL','XXL'],
-  MK007: ['XS','S','M','L','XL','XXL'],
-  MK006: ['XS','S','M','L','XL','XXL'],
-  MK005: ['XS','S','M','L','XL','XXL'],
-  MK004: ['XS','S','M','L','XL','XXL'],
-  MK003: ['XS','S','M','L','XL','XXL'],
+  KF001: ['Newborn','1-2yr','3-4yr','5-6yr','7-8yr','9-10yr','11-12yr','13-14yr'],
+  MK003: ['S','M','L','XL','XXL'],
   WMK001: ['XS','S','M','L','XL','XXL'],
-  SH003: ['XS','S','M','L','XL','XXL'],
   SH002: ['XS','S','M','L','XL','XXL'],
-  SS003: ['XS','S','M','L','XL','XXL'],
-  SS002: ['XS','S','M','L','XL','XXL'],
   SS001: ['XS','S','M','L','XL','XXL'],
-  LS003: ['XS','S','M','L','XL','XXL'],
-  LS002: ['XS','S','M','L','XL','XXL'],
   LS001: ['XS','S','M','L','XL','XXL'],
-  CS019: ['XS','S','M','L','XL','XXL'],
-  CS018: ['XS','S','M','L','XL','XXL'],
-  CS014: ['XS','S','M','L','XL','XXL'],
-  CS013: ['XS','S','M','L','XL','XXL'],
-  CS012: ['XS','S','M','L','XL','XXL'],
-  CS011: ['XS','S','M','L','XL','XXL'],
-  CS010: ['XS','S','M','L','XL','XXL'],
-  CS009: ['XS','S','M','L','XL','XXL'],
-  CS008: ['XS','S','M','L','XL','XXL'],
-  CS007: ['XS','S','M','L','XL','XXL'],
-  CS006: ['XS','S','M','L','XL','XXL'],
-  CS005: ['XS','S','M','L','XL','XXL'],
-  CS004: ['XS','S','M','L','XL','XXL'],
-  CS003: ['XS','S','M','L','XL','XXL'],
-  CS002: ['XS','S','M','L','XL','XXL'],
-  CS001: ['XS','S','M','L','XL','XXL'],
-  ALS007: ['XS','S','M','L','XL','XXL'],
-  ALS006: ['XS','S','M','L','XL','XXL'],
-  ALS005: ['XS','S','M','L','XL','XXL'],
-  AL016: ['XS','S','M','L','XL','XXL'],
-  AL015: ['XS','S','M','L','XL','XXL'],
-  AL014: ['XS','S','M','L','XL','XXL'],
-  AL013: ['XS','S','M','L','XL','XXL'],
-  AL012: ['XS','S','M','L','XL','XXL'],
-  AL011: ['XS','S','M','L','XL','XXL'],
-  AL010: ['XS','S','M','L','XL','XXL'],
-  AL009: ['XS','S','M','L','XL','XXL'],
-  AL008: ['XS','S','M','L','XL','XXL'],
-  AK004: ['XS','S','M','L','XL','XXL'],
-  AK003: ['XS','S','M','L','XL','XXL'],
   SF012: ['XS','S','M','L','XL','XXL'],
-  F045: ['XS','S','M','L','XL','XXL'],
-  F044: ['XS','S','M','L','XL','XXL'],
-  F043: ['XS','S','M','L','XL','XXL'],
-  F040: ['XS','S','M','L','XL','XXL'],
-  F039: ['XS','S','M','L','XL','XXL'],
-  F034: ['XS','S','M','L','XL','XXL'],
-  F031: ['XS','S','M','L','XL','XXL'],
-  F030: ['XS','S','M','L','XL','XXL'],
-  F029: ['XS','S','M','L','XL','XXL'],
-  F027: ['XS','S','M','L','XL','XXL'],
-  F026: ['XS','S','M','L','XL','XXL'],
-  F025: ['XS','S','M','L','XL','XXL'],
-  F024: ['XS','S','M','L','XL','XXL'],
-  F023: ['XS','S','M','L','XL','XXL'],
-  F022: ['XS','S','M','L','XL','XXL'],
-  F021: ['XS','S','M','L','XL','XXL'],
-  F020: ['XS','S','M','L','XL','XXL'],
-  F007: ['XS','S','M','L','XL','XXL'],
-  ST031: ['XS','S','M','L','XL','XXL'],
-  ST028: ['XS','S','M','L','XL','XXL'],
-  ST027: ['XS','S','M','L','XL','XXL'],
-  ST026: ['XS','S','M','L','XL','XXL'],
-  ST025: ['XS','S','M','L','XL','XXL'],
-  ST024: ['XS','S','M','L','XL','XXL'],
-  ST023: ['XS','S','M','L','XL','XXL'],
-  ST022: ['XS','S','M','L','XL','XXL'],
-  ST021: ['XS','S','M','L','XL','XXL'],
-  ST020: ['XS','S','M','L','XL','XXL'],
-  ST019: ['XS','S','M','L','XL','XXL'],
-  ST017: ['XS','S','M','L','XL','XXL'],
-  ST016: ['XS','S','M','L','XL','XXL'],
-  ST006: ['XS','S','M','L','XL','XXL'],
-  ST005: ['XS','S','M','L','XL','XXL'],
-  ST004: ['XS','S','M','L','XL','XXL'],
   ST000: ['XS','S','M','L','XL','XXL'],
-  SC033: ['XS','S','M','L','XL','XXL'],
-  SC031: ['XS','S','M','L','XL','XXL'],
-  SC030: ['XS','S','M','L','XL','XXL'],
-  SC029: ['XS','S','M','L','XL','XXL'],
-  SC028: ['XS','S','M','L','XL','XXL'],
-  SC018: ['XS','S','M','L','XL','XXL'],
   SC017: ['XS','S','M','L','XL','XXL'],
+  AK003: ['XS','S','M','L','XL','XXL'],
+  AL008: ['XS','S','M','L','XL','XXL'],
+  F007: ['XS','S','M','L','XL','XXL'],
+  LF001: ['XS','S','M','L','XL','XXL'],
+  CS001: ['XS','S','M','L','XL','XXL'],
 };
 
 // Kids items priced by age band: { size: price }
 const CATALOG_PRICE_BY_SIZE = {
-  KF013: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870},
-  KCS003: {'1-2yr':870,'3-4yr':870,'5-6yr':870,'7-8yr':1070,'9-10yr':1070},
-  KF003: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
-  KF002: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
-  KF001: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
-  BK005: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
-  BK004: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
-  BK003: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
-  BK002: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
-  BK001: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
-  KCS002: {'1-2yr':970,'3-4yr':970,'5-6yr':970,'7-8yr':1170,'9-10yr':1170},
   KST014: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':970,'9-10yr':970},
   KST013: {'1-2yr':970,'3-4yr':970,'5-6yr':970,'7-8yr':1170,'9-10yr':1170},
   KST012: {'1-2yr':1170,'3-4yr':1170,'5-6yr':1170,'7-8yr':1370,'9-10yr':1370,'11-12yr':1370,'13-14yr':1370},
   KST011: {'1-2yr':1170,'3-4yr':1170,'5-6yr':1170,'7-8yr':1370,'9-10yr':1370,'11-12yr':1370,'13-14yr':1370},
-  KST010: {'1-2yr':1170,'3-4yr':1170,'5-6yr':1170,'7-8yr':1370,'9-10yr':1370,'11-12yr':1370,'13-14yr':1370},
-  KST009: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST008: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST007: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST006: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST005: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST004: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST003: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST002: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
-  KST001: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KCS003: {'1-2yr':870,'3-4yr':870,'5-6yr':870,'7-8yr':1070,'9-10yr':1070},
+  KF013: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870},
   KF012: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  KST010: {'1-2yr':1170,'3-4yr':1170,'5-6yr':1170,'7-8yr':1370,'9-10yr':1370,'11-12yr':1370,'13-14yr':1370},
   KF010: {'1-2yr':870,'3-4yr':870,'5-6yr':870,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KST009: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF009: {'1-2yr':870,'3-4yr':870,'5-6yr':870,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KST008: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF008: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':970,'9-10yr':970},
+  KST007: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF007: {'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':970,'9-10yr':970},
+  KST006: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF006: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  BK005: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
+  KST005: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF005: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  BK004: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
+  KST004: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
   KF004: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  BK003: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
+  KST003: {'5-6yr':1170,'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KF003: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  BK002: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
+  KST002: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KF002: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
+  BK001: {'1-2yr':570,'3-4yr':570,'5-6yr':570,'7-8yr':670,'9-10yr':670},
+  KCS002: {'1-2yr':970,'3-4yr':970,'5-6yr':970,'7-8yr':1170,'9-10yr':1170},
+  KST001: {'7-8yr':1170,'9-10yr':1170,'11-12yr':1170,'13-14yr':1170},
+  KF001: {'Newborn':770,'1-2yr':770,'3-4yr':770,'5-6yr':770,'7-8yr':870,'9-10yr':870,'11-12yr':870,'13-14yr':870},
 };
 
 // Fabric from the price-list product name (falls back to SERIES_META.fabric)
 const CATALOG_FABRIC = {
-  SC004: 'Cotton',
-  SC005: 'Cotton',
   SC009: 'Cotton',
-  F001: 'Kalamkari Cotton',
-  F008: 'Kalamkari Cotton',
-  F009: 'Kalamkari Cotton',
-  F032: 'Mangalagiri Cotton',
-  F038: 'Nizam Cotton',
-  F041: 'Kalamkari Cotton',
-  F042: 'Kalamkari Cotton',
-  SF011: 'Kalamkari Cotton',
+  SC005: 'Cotton',
+  SC004: 'Cotton',
   AL002: 'Kalamkari Cotton',
-  CS015: 'Ikkat Cotton',
-  CS016: 'Kalamkari Cotton',
-  CS017: 'Kalamkari Cotton',
-  CS024: 'Kalamkari Cotton',
-  SS004: 'Kalamkari Cotton',
-  KCS003: 'Hand-block Printed Cotton',
-  SC001: 'Cotton',
-  SC003: 'Cotton',
-  SC006: 'Cotton',
-  SC007: 'Cotton',
-  SC008: 'Cotton',
-  SC010: 'Cotton',
-  SC011: 'Cotton',
-  SC012: 'Cotton',
-  SC002: 'Cotton',
-  F002: 'Kalamkari Cotton',
-  F003: 'Kalamkari Cotton',
-  F004: 'Kalamkari Cotton',
-  F005: 'Kalamkari Cotton',
-  F006: 'Kalamkari Cotton',
-  F012: 'Kalamkari Cotton',
-  F013: 'Kalamkari Cotton',
-  SC020: 'Cotton',
-  SC021: 'Cotton',
-  SC022: 'Cotton',
-  SC023: 'Cotton',
-  SC024: 'Hand-block Printed Cotton',
-  SC025: 'Cotton',
-  SC026: 'Ikkat Cotton',
+  F009: 'Kalamkari Cotton',
   SC027: 'Ikkat Cotton',
-  SF002: 'Chanderi',
-  SF003: 'Chanderi',
-  AL001: 'Kalamkari Cotton',
-  AL003: 'Kalamkari Cotton',
-  AK001: 'Kalamkari Cotton',
-  AK002: 'Kalamkari Cotton',
-  ALS004: 'Silk',
-  AL007: 'Ikkat & Kalamkari Cotton',
-  SH001: 'Silk',
-  LT001: 'Kalamkari Cotton',
-  JS001: 'Kalamkari Cotton',
-  KF003: 'Kalamkari Cotton',
-  KF002: 'Kalamkari Cotton',
-  KF001: 'Kalamkari Cotton',
-  LF003: 'Narayanpet Cotton',
-  LF002: 'Kalamkari Cotton',
-  LF001: 'Kalamkari Cotton',
-  BK005: 'Kalamkari Cotton',
-  BK004: 'Kalamkari Cotton',
-  BK003: 'Kalamkari Cotton',
-  BK002: 'Kalamkari Cotton',
-  BK001: 'Kalamkari Cotton',
-  KCS002: 'Hand-block Printed Cotton',
+  SC026: 'Ikkat Cotton',
+  SC025: 'Cotton',
+  SC024: 'Hand-block Printed Cotton',
+  SC023: 'Cotton',
+  SC022: 'Cotton',
+  SC021: 'Cotton',
+  SC020: 'Cotton',
+  SC012: 'Cotton',
+  SC011: 'Cotton',
+  SC010: 'Cotton',
+  F013: 'Kalamkari Cotton',
+  SC008: 'Cotton',
+  F012: 'Kalamkari Cotton',
+  SC007: 'Cotton',
+  F006: 'Kalamkari Cotton',
   KST014: 'Ikkat Cotton',
+  SC006: 'Cotton',
+  ALS004: 'Silk',
+  F005: 'Kalamkari Cotton',
   KST013: 'Ikkat Cotton',
+  SC003: 'Cotton',
+  AL007: 'Ikkat & Kalamkari Cotton',
+  F004: 'Kalamkari Cotton',
   KST012: 'Kalamkari Cotton',
+  SF003: 'Chanderi',
+  SC002: 'Cotton',
+  AK002: 'Kalamkari Cotton',
+  AL003: 'Kalamkari Cotton',
+  F003: 'Kalamkari Cotton',
   KST011: 'Kalamkari Cotton',
-  KST010: 'Kalamkari Cotton',
-  KST009: 'Kalamkari Cotton',
-  KST008: 'Kalamkari Cotton',
-  KST007: 'Kalamkari Cotton',
-  KST006: 'Kalamkari Cotton',
-  KST005: 'Kalamkari Cotton',
-  KST004: 'Kalamkari Cotton',
-  KST003: 'Kalamkari Cotton',
-  KST002: 'Kalamkari Cotton',
-  KST001: 'Kalamkari Cotton',
-  KF012: 'Kalamkari Cotton',
-  KF010: 'Silk',
-  KF009: 'Silk',
-  KF008: 'Ikkat Cotton',
-  KF007: 'Ikkat Cotton',
-  KF006: 'Kalamkari Cotton',
-  KF005: 'Kalamkari Cotton',
-  KF004: 'Kalamkari Cotton',
-  MK012: 'Kalamkari Cotton',
-  MK011: 'Cotton',
-  MK010: 'Ikkat Cotton',
-  MK009: 'Ikkat Cotton',
-  MK008: 'Kalamkari Cotton',
-  MK007: 'Kalamkari Cotton',
-  MK006: 'Ikkat Cotton',
-  MK005: 'Kalamkari Cotton',
-  MK004: 'Kalamkari Cotton',
-  MK003: 'Kalamkari Cotton',
-  WMK001: 'Kalamkari Cotton',
-  SH003: 'Kalamkari Cotton',
-  SH002: 'Kalamkari Cotton',
-  SS003: 'Kalamkari Cotton',
-  SS002: 'Kalamkari Cotton',
-  SS001: 'Kalamkari Cotton',
-  LS003: 'Silk',
-  LS002: 'Silk',
-  LS001: 'Silk',
-  CS019: 'Kalamkari Cotton',
-  CS018: 'Kalamkari Cotton',
-  CS014: 'Kalamkari Cotton',
-  CS013: 'Narayanpet Cotton',
-  CS012: 'Cotton',
-  CS011: 'Narayanpet Cotton',
-  CS010: 'Narayanpet Cotton',
-  CS009: 'Ikkat Cotton',
-  CS008: 'Kalamkari Cotton',
-  CS007: 'Kalamkari Cotton',
-  CS006: 'Ikkat & Kalamkari Cotton',
-  CS005: 'Ikkat Cotton',
-  CS004: 'Ikkat Cotton',
-  CS003: 'Hand-block Printed Cotton',
-  CS002: 'Ikkat Cotton',
-  CS001: 'Ikkat & Kalamkari Cotton',
-  ALS007: 'Silk',
-  ALS006: 'Silk',
-  ALS005: 'Silk',
-  AL016: 'Cotton',
-  AL015: 'Hand-block Printed Cotton',
-  AL014: 'Hand-block Printed Cotton',
-  AL013: 'Ikkat Cotton',
-  AL012: 'Kalamkari Cotton',
-  AL011: 'Linen & Ikkat',
-  AL010: 'Kalamkari Cotton',
-  AL008: 'Kalamkari Cotton',
-  AK004: 'Hand-block Printed Cotton',
-  AK003: 'Handloom',
-  SF012: 'Kalamkari Cotton',
+  JS001: 'Kalamkari Cotton',
+  LT001: 'Kalamkari Cotton',
+  SH001: 'Silk',
+  SF002: 'Chanderi',
+  SC001: 'Cotton',
+  AK001: 'Kalamkari Cotton',
+  AL001: 'Kalamkari Cotton',
+  F002: 'Kalamkari Cotton',
+  F042: 'Kalamkari Cotton',
+  F041: 'Kalamkari Cotton',
+  CS024: 'Kalamkari Cotton',
+  F038: 'Nizam Cotton',
+  F032: 'Mangalagiri Cotton',
+  CS017: 'Kalamkari Cotton',
+  F008: 'Kalamkari Cotton',
+  CS016: 'Kalamkari Cotton',
+  KCS003: 'Hand-block Printed Cotton',
+  SS004: 'Kalamkari Cotton',
+  SF011: 'Kalamkari Cotton',
+  F001: 'Kalamkari Cotton',
+  CS015: 'Ikkat Cotton',
   F045: 'Kalamkari Cotton',
   F044: 'Kalamkari Cotton',
   F043: 'Kalamkari Cotton',
+  CS019: 'Kalamkari Cotton',
   F040: 'Kalamkari Cotton',
-  F039: 'Kalamkari Cotton',
-  F031: 'Narayanpet Cotton',
-  F030: 'Narayanpet Cotton',
-  F029: 'Narayanpet Cotton',
-  F027: 'Ikkat & Kalamkari Cotton',
-  F026: 'Ikkat & Kalamkari Cotton',
-  F025: 'Narayanpet Cotton',
-  F024: 'Silk',
-  F023: 'Silk',
-  F022: 'Silk',
-  F021: 'Kalamkari Cotton',
-  F007: 'Ikkat Cotton',
+  CS018: 'Kalamkari Cotton',
   ST026: 'Jacquard',
+  F039: 'Kalamkari Cotton',
+  CS014: 'Kalamkari Cotton',
   ST025: 'Jacquard',
+  CS013: 'Narayanpet Cotton',
+  ALS007: 'Silk',
+  F031: 'Narayanpet Cotton',
+  CS012: 'Cotton',
+  KF012: 'Kalamkari Cotton',
   ST023: 'Cotton',
+  ALS006: 'Silk',
+  F030: 'Narayanpet Cotton',
+  CS011: 'Narayanpet Cotton',
+  KST010: 'Kalamkari Cotton',
+  KF010: 'Silk',
+  MK012: 'Kalamkari Cotton',
   ST022: 'Narayanpet Cotton',
+  ALS005: 'Silk',
+  F029: 'Narayanpet Cotton',
+  CS010: 'Narayanpet Cotton',
+  KST009: 'Kalamkari Cotton',
+  KF009: 'Silk',
+  MK011: 'Cotton',
+  AL016: 'Cotton',
+  F027: 'Ikkat & Kalamkari Cotton',
+  CS009: 'Ikkat Cotton',
+  KST008: 'Kalamkari Cotton',
+  KF008: 'Ikkat Cotton',
+  MK010: 'Ikkat Cotton',
   ST020: 'Nizam Cotton',
+  AL015: 'Hand-block Printed Cotton',
+  F026: 'Ikkat & Kalamkari Cotton',
+  CS008: 'Kalamkari Cotton',
+  KST007: 'Kalamkari Cotton',
+  KF007: 'Ikkat Cotton',
+  MK009: 'Ikkat Cotton',
   SC033: 'Silk',
+  AL014: 'Hand-block Printed Cotton',
+  F025: 'Narayanpet Cotton',
+  CS007: 'Kalamkari Cotton',
+  KST006: 'Kalamkari Cotton',
+  KF006: 'Kalamkari Cotton',
+  MK008: 'Kalamkari Cotton',
   SC031: 'Cotton',
+  AL013: 'Ikkat Cotton',
+  F024: 'Silk',
+  CS006: 'Ikkat & Kalamkari Cotton',
+  BK005: 'Kalamkari Cotton',
+  KST005: 'Kalamkari Cotton',
+  KF005: 'Kalamkari Cotton',
+  MK007: 'Kalamkari Cotton',
   SC030: 'Cotton',
+  AL012: 'Kalamkari Cotton',
+  F023: 'Silk',
+  CS005: 'Ikkat Cotton',
+  BK004: 'Kalamkari Cotton',
+  KST004: 'Kalamkari Cotton',
+  KF004: 'Kalamkari Cotton',
+  MK006: 'Ikkat Cotton',
   SC029: 'Cotton',
+  AL011: 'Linen & Ikkat',
+  F022: 'Silk',
+  CS004: 'Ikkat Cotton',
+  BK003: 'Kalamkari Cotton',
+  KST003: 'Kalamkari Cotton',
+  KF003: 'Kalamkari Cotton',
+  MK005: 'Kalamkari Cotton',
+  SS003: 'Kalamkari Cotton',
+  LS003: 'Silk',
   SC028: 'Cotton',
+  AL010: 'Kalamkari Cotton',
+  F021: 'Kalamkari Cotton',
+  LF003: 'Narayanpet Cotton',
+  CS003: 'Hand-block Printed Cotton',
+  BK002: 'Kalamkari Cotton',
+  KST002: 'Kalamkari Cotton',
+  KF002: 'Kalamkari Cotton',
+  MK004: 'Kalamkari Cotton',
+  SH003: 'Kalamkari Cotton',
+  SS002: 'Kalamkari Cotton',
+  LS002: 'Silk',
+  AK004: 'Hand-block Printed Cotton',
+  LF002: 'Kalamkari Cotton',
+  CS002: 'Ikkat Cotton',
+  BK001: 'Kalamkari Cotton',
+  KCS002: 'Hand-block Printed Cotton',
+  KST001: 'Kalamkari Cotton',
+  KF001: 'Kalamkari Cotton',
+  MK003: 'Kalamkari Cotton',
+  WMK001: 'Kalamkari Cotton',
+  SH002: 'Kalamkari Cotton',
+  SS001: 'Kalamkari Cotton',
+  LS001: 'Silk',
+  SF012: 'Kalamkari Cotton',
+  AK003: 'Handloom',
+  AL008: 'Kalamkari Cotton',
+  F007: 'Ikkat Cotton',
+  LF001: 'Kalamkari Cotton',
+  CS001: 'Ikkat & Kalamkari Cotton',
+};
+
+// Customer-facing product names (from the price list; falls back to the series name)
+const CATALOG_TITLES = {
+  SC009: "Straight Cut Kurti – Cotton",
+  SC005: "Straight Cut Kurti – Cotton",
+  ST008: "Short Top",
+  SC004: "Straight Cut Kurti – Cotton",
+  AL002: "Kalamkari A-Line",
+  F009: "Midi Frock – Kalamkari",
+  SC027: "Straight Cut Kurti – Ikkat",
+  SC026: "Straight Cut Kurti – Ikkat",
+  SC025: "Straight Cut Kurti – Cotton",
+  SC024: "Straight Cut Kurti – Hand-print",
+  SC023: "Straight Cut Kurti – Cotton",
+  SC022: "Straight Cut Kurti – Cotton",
+  SC021: "Straight Cut Kurti – Cotton",
+  SC020: "Straight Cut Kurti – Cotton",
+  SC019: "Straight Cut Kurti (Sleeveless)",
+  SC016: "Straight Cut – Side-Tie Kurta",
+  SC015: "Straight Cut – Side-Tie Kurta",
+  ST015: "Short Top",
+  SC014: "Straight Cut – Side-Tie Kurta",
+  ST014: "Short Top",
+  SC013: "Straight Cut Kurti (Sleeveless)",
+  ST013: "Short Top",
+  SC012: "Straight Cut Kurti – Cotton",
+  ST012: "Short Top",
+  SC011: "Straight Cut Kurti – Cotton",
+  ST011: "Short Top",
+  SC010: "Straight Cut Kurti – Cotton",
+  F013: "Midi Frock – Kalamkari",
+  ST010: "Short Top",
+  SC008: "Straight Cut Kurti – Cotton",
+  F012: "Midi Frock – Kalamkari",
+  ST009: "Short Top",
+  SC007: "Straight Cut Kurti – Cotton",
+  F006: "Midi Frock – Kalamkari",
+  KST014: "Kids Ikkat Short Top",
+  ST007: "Short Top",
+  SC006: "Straight Cut Kurti – Cotton",
+  ALS004: "Silk Kalamkari A-Line",
+  F005: "Midi Frock – Kalamkari",
+  KST013: "Ikkat Skirt & Top",
+  ST003: "Short Top",
+  SC003: "Straight Cut Kurti – Cotton",
+  AL007: "Ikkat-Kalamkari A-Line (Double Fabric)",
+  F004: "Midi Frock – Kalamkari",
+  KST012: "Double Fabric Kalamkari Cotton Skirt & Top",
+  SF003: "Chanderi Frock",
+  ST002: "Short Top",
+  SC002: "Straight Cut Kurti – Cotton",
+  AK002: "Kalamkari Anarkali",
+  AL003: "Kalamkari A-Line",
+  F003: "Midi Frock – Kalamkari",
+  KST011: "Double Fabric Kalamkari Cotton Skirt & Top",
+  JS001: "Kalamkari Jumpsuit",
+  LT001: "Kalamkari Long-Line Top",
+  SH001: "Kalamkari Silk Shrug",
+  SF002: "Chanderi Frock",
+  ST001: "Short Top",
+  SC001: "Straight Cut Kurti – Cotton",
+  AK001: "Kalamkari Anarkali",
+  AL001: "Kalamkari A-Line",
+  F002: "Midi Frock – Kalamkari",
+  F042: "Kalamkari Double Sided Frock",
+  F041: "Kalamkari Double Sided Frock",
+  CS024: "Kalamkari Co-ord Set (2-Piece)",
+  F038: "Nizam Border Frock (Double Fabric)",
+  F037: "Nagari Frock",
+  F036: "Nagari Frock",
+  F035: "Nagari Frock",
+  F032: "Mangalagiri Cotton Frock – Double Color",
+  CS017: "Party Kalamkari Co-ord Set (2-Piece)",
+  ST030: "Premium Short Top",
+  F008: "Midi Frock – Kalamkari",
+  CS016: "Party Kalamkari Co-ord Set (2-Piece)",
+  KCS003: "Kids Hand-print Co-ord Set Short Top Pant",
+  KF013: "Kids Frock with Lace",
+  SS004: "Kalamkari Button Down Skirt",
+  SF011: "Kalamkari Frock with Ribbon",
+  ST029: "Premium Short Top",
+  AL017: "Stripe A-Line",
+  F001: "Long Frock – Kalamkari",
+  CS015: "Premium Ikkat Co-ord Set (2-Piece)",
+  F045: "Kalamkari Double Sided Frock",
+  ST031: "Premium Short Top",
+  F044: "Kalamkari Double Sided Frock",
+  ST028: "Premium Short Top",
+  F043: "Kalamkari Double Sided Frock",
+  CS019: "Kalamkari Co-ord Set (2-Piece)",
+  ST027: "Premium Short Top",
+  F040: "Kalamkari Double Sided Frock",
+  CS018: "Kalamkari Co-ord Set (2-Piece)",
+  ST026: "Jacquard Short Top (Khali Pattern)",
+  F039: "Kalamkari Double Sided Frock",
+  CS014: "Premium Kalamkari Co-ord Set (2-Piece)",
+  ST025: "Jacquard Short Top (Khali Pattern)",
+  F034: "Nagari Frock",
+  CS013: "Narayanpet Co-ord Set (2-Piece)",
+  ST024: "Premium Short Top",
+  ALS007: "Silk Kalamkari A-Line",
+  F031: "Narayanpet Frock – Design 2 with Pico",
+  CS012: "Plain Cotton Co-ord Set (2-Piece)",
+  KF012: "Kalamkari Cotton Kids Frock",
+  ST023: "Cotton Print Short Top",
+  ALS006: "Silk Kalamkari A-Line",
+  F030: "Narayanpet Frock – Design 2 with Pico",
+  CS011: "Narayanpet Co-ord Set (2-Piece)",
+  KST010: "Double Fabric Kalamkari Cotton Skirt & Top",
+  KF010: "Kids Silk Frock",
+  MK012: "Kalamkari Men's Kurta",
+  ST022: "Narayanpet Short Top",
+  ALS005: "Silk Kalamkari A-Line",
+  F029: "Narayanpet Frock – Design 2 with Pico",
+  CS010: "Premium Kalamkari-Narayanpet Co-ord Set (2-Piece)",
+  KST009: "Kalamkari Cotton Skirt & Top",
+  KF009: "Kids Silk Frock",
+  MK011: "Plain Cotton Men's Kurta",
+  ST021: "Short Top",
+  AL016: "Cotton Print A-Line Premium",
+  F027: "Ikkat-Kalamkari Combo Frock",
+  CS009: "Premium Ikkat Co-ord Set (2-Piece)",
+  KST008: "Kalamkari Cotton Skirt & Top",
+  KF008: "Ikkat Cotton Kids Frock",
+  MK010: "Ikkat, Hand-print Men's Kurta",
+  ST020: "Nizam Cotton Peplum Short Top",
+  AL015: "Hand-print Kalamkari A-Line",
+  F026: "Ikkat-Kalamkari Combo Frock",
+  CS008: "Kalamkari Co-ord Set (2-Piece – Shorts & Short Top)",
+  KST007: "Kalamkari Cotton Skirt & Top",
+  KF007: "Ikkat Cotton Kids Frock",
+  MK009: "Ikkat, Hand-print Men's Kurta",
+  ST019: "Short Top",
+  SC033: "Straight Cut Kurti – Silk – Sleeveless",
+  AL014: "Hand-print Kalamkari A-Line",
+  F025: "Narayanpet Frock – Design 1 with Frills",
+  CS007: "Kalamkari Co-ord Set (2-Piece)",
+  KST006: "Kalamkari Cotton Skirt & Top",
+  KF006: "Kalamkari Cotton Kids Frock",
+  MK008: "Kalamkari Men's Kurta",
+  ST017: "Short Top",
+  SC031: "Straight Cut Kurti – Cotton",
+  AL013: "Ikkat-Cotton Print A-Line (Double Fabric)",
+  F024: "Multi Fabric Silk Frock – Kalamkari Silk with Triangles",
+  CS006: "Ikkat-Kalamkari Co-ord Set (Long Jacket – 3-Piece)",
+  BK005: "Kalamkari Cotton Boys Kurta",
+  KST005: "Kalamkari Cotton Skirt & Top",
+  KF005: "Kalamkari Cotton Kids Frock",
+  MK007: "Kalamkari Men's Kurta",
+  ST016: "Short Top",
+  SC030: "Straight Cut Kurti – Cotton",
+  AL012: "Kalamkari A-Line – Premium",
+  F023: "Multi Fabric Silk Frock – Kalamkari Silk with Triangles",
+  CS005: "Ikkat Co-ord Set (2-Piece)",
+  BK004: "Kalamkari Cotton Boys Kurta",
+  KST004: "Kalamkari Cotton Skirt & Top",
+  KF004: "Kalamkari Cotton Kids Frock",
+  MK006: "Ikkat, Hand-print Men's Kurta",
+  ST006: "Short Top",
+  SC029: "Straight Cut Kurti – Cotton",
+  AL011: "Linen-Ikkat A-Line (Double Fabric)",
+  F022: "Multi Fabric Silk Frock – Kalamkari Silk with Triangles",
+  CS004: "Ikkat Co-ord Set (Plain Cotton Long Jacket – 3-Piece)",
+  BK003: "Kalamkari Cotton Boys Kurta",
+  KST003: "Kalamkari Cotton Skirt & Top",
+  KF003: "Kalamkari Cotton Kids Frock",
+  MK005: "Kalamkari Men's Kurta",
+  SS003: "Kalamkari Short Skirt – Cotton",
+  LS003: "Silk – Long Skirt",
+  ST005: "Short Top",
+  SC028: "Straight Cut Kurti – Cotton",
+  AL010: "Slub Cotton-Kalamkari A-Line (Double Fabric)",
+  F021: "Multi Fabric Frock – Kalamkari with Scallop",
+  LF003: "Long Frock – Narayanpet",
+  CS003: "Hand-print Kalamkari 2-Piece Co-ord Set",
+  BK002: "Kalamkari Cotton Boys Kurta",
+  KST002: "Kalamkari Cotton Skirt & Top",
+  KF002: "Kalamkari Cotton Kids Frock",
+  MK004: "Kalamkari Men's Kurta",
+  SH003: "Kalamkari Cotton Shrug",
+  SS002: "Kalamkari Short Skirt – Cotton",
+  LS002: "Silk – Long Skirt",
+  ST004: "Short Top",
+  SC018: "Straight Cut Kurti (Sleeveless)",
+  AK004: "Hand-print Anarkali",
+  AL009: "Checks A-Line",
+  F020: "Multi Fabric Frock",
+  LF002: "Long Frock – Kalamkari",
+  CS002: "Ikkat Co-ord Set (Long Jacket – 3-Piece)",
+  BK001: "Kalamkari Cotton Boys Kurta",
+  KCS002: "Kids Hand-print Co-ord Set Peplum Top Pant",
+  KST001: "Kalamkari Cotton Skirt & Top",
+  KF001: "Kalamkari Cotton Kids Frock",
+  MK003: "Kalamkari Men's Kurta",
+  WMK001: "Kalamkari Mini Kurti with Overcoat",
+  SH002: "Kalamkari Cotton Shrug",
+  SS001: "Kalamkari Slit Skirt – Cotton",
+  LS001: "Silk – Long Skirt",
+  SF012: "Midi Frock – Kalamkari",
+  ST000: "Short Top",
+  SC017: "Straight Cut Kurti (Sleeveless)",
+  AK003: "Handloom Zari Anarkali",
+  AL008: "Kalamkari A-Line",
+  F007: "Ikkat Frock – Premium",
+  LF001: "Long Frock – Kalamkari",
+  CS001: "Ikkat-Kalamkari Co-ord Set (Short Jacket – 3-Piece)",
+};
+
+// First date each product appeared on the site (drives the New badge + Newest First sort)
+const CATALOG_ADDED_ON = {
+  SC009: '2026-07-21',
+  SC005: '2026-07-21',
+  KST015: '2026-07-21',
+  ST008: '2026-07-21',
+  SC004: '2026-07-21',
+  AL002: '2026-07-21',
+  F009: '2026-07-21',
+  SC027: '2026-07-21',
+  SC026: '2026-07-21',
+  SC025: '2026-07-21',
+  SC024: '2026-07-21',
+  SC023: '2026-07-21',
+  SC022: '2026-07-21',
+  SC021: '2026-07-21',
+  SC020: '2026-07-21',
+  SC019: '2026-07-21',
+  SC016: '2026-07-21',
+  SC015: '2026-07-21',
+  ST015: '2026-07-21',
+  SC014: '2026-07-21',
+  ST014: '2026-07-21',
+  SC013: '2026-07-21',
+  ST013: '2026-07-21',
+  SC012: '2026-07-21',
+  ST012: '2026-07-21',
+  SC011: '2026-07-21',
+  ST011: '2026-07-21',
+  SC010: '2026-07-21',
+  F013: '2026-07-21',
+  ST010: '2026-07-21',
+  SC008: '2026-07-21',
+  F012: '2026-07-21',
+  ST009: '2026-07-21',
+  SC007: '2026-07-21',
+  F006: '2026-07-21',
+  KST014: '2026-07-21',
+  ST007: '2026-07-21',
+  SC006: '2026-07-21',
+  ALS004: '2026-07-21',
+  F005: '2026-07-21',
+  KST013: '2026-07-21',
+  ST003: '2026-07-21',
+  SC003: '2026-07-21',
+  AL007: '2026-07-21',
+  F004: '2026-07-21',
+  KST012: '2026-07-21',
+  SF003: '2026-07-21',
+  ST002: '2026-07-21',
+  SC002: '2026-07-21',
+  AK002: '2026-07-21',
+  AL003: '2026-07-21',
+  F003: '2026-07-21',
+  KST011: '2026-07-21',
+  JS001: '2026-07-21',
+  LT001: '2026-07-21',
+  SH001: '2026-07-21',
+  SF002: '2026-07-21',
+  ST001: '2026-07-21',
+  SC001: '2026-07-21',
+  AK001: '2026-07-21',
+  AL001: '2026-07-21',
+  F002: '2026-07-21',
+  F047: '2026-12-01',
+  F046: '2026-12-01',
+  F042: '2026-12-01',
+  F041: '2026-12-01',
+  CS024: '2026-12-01',
+  KCS009: '2026-12-01',
+  F038: '2026-12-01',
+  CS023: '2026-12-01',
+  KCS008: '2026-12-01',
+  F037: '2026-12-01',
+  CS022: '2026-12-01',
+  KCS007: '2026-12-01',
+  F036: '2026-12-01',
+  CS021: '2026-12-01',
+  KCS006: '2026-12-01',
+  F035: '2026-12-01',
+  LF007: '2026-12-01',
+  CS020: '2026-12-01',
+  KCS005: '2026-12-01',
+  F032: '2026-12-01',
+  LF006: '2026-12-01',
+  CS017: '2026-12-01',
+  KCS004: '2026-12-01',
+  ST030: '2026-12-01',
+  F008: '2026-12-01',
+  LF005: '2026-12-01',
+  CS016: '2026-12-01',
+  KJS001: '2026-12-01',
+  KCS003: '2026-12-01',
+  KF013: '2026-12-01',
+  SS004: '2026-12-01',
+  LS004: '2026-12-01',
+  SF011: '2026-12-01',
+  ST029: '2026-12-01',
+  AL017: '2026-12-01',
+  F001: '2026-12-01',
+  LF004: '2026-12-01',
+  CS015: '2026-12-01',
+  F045: '2026-12-01',
+  ST031: '2026-12-01',
+  F044: '2026-12-01',
+  ST028: '2026-12-01',
+  F043: '2026-12-01',
+  CS019: '2026-12-01',
+  ST027: '2026-12-01',
+  F040: '2026-12-01',
+  CS018: '2026-12-01',
+  ST026: '2026-12-01',
+  F039: '2026-12-01',
+  CS014: '2026-12-01',
+  ST025: '2026-12-01',
+  F034: '2026-12-01',
+  CS013: '2026-12-01',
+  ST024: '2026-12-01',
+  ALS007: '2026-12-01',
+  F031: '2026-12-01',
+  CS012: '2026-12-01',
+  KF012: '2026-12-01',
+  ST023: '2026-12-01',
+  ALS006: '2026-12-01',
+  F030: '2026-12-01',
+  CS011: '2026-12-01',
+  KST010: '2026-12-01',
+  KF010: '2026-12-01',
+  MK012: '2026-12-01',
+  ST022: '2026-12-01',
+  ALS005: '2026-12-01',
+  F029: '2026-12-01',
+  CS010: '2026-12-01',
+  KST009: '2026-12-01',
+  KF009: '2026-12-01',
+  MK011: '2026-12-01',
+  ST021: '2026-12-01',
+  AL016: '2026-12-01',
+  F027: '2026-12-01',
+  CS009: '2026-12-01',
+  KST008: '2026-12-01',
+  KF008: '2026-12-01',
+  MK010: '2026-12-01',
+  ST020: '2026-12-01',
+  AL015: '2026-12-01',
+  F026: '2026-12-01',
+  CS008: '2026-12-01',
+  KST007: '2026-12-01',
+  KF007: '2026-12-01',
+  MK009: '2026-12-01',
+  ST019: '2026-12-01',
+  SC033: '2026-12-01',
+  AL014: '2026-12-01',
+  F025: '2026-12-01',
+  CS007: '2026-12-01',
+  KST006: '2026-12-01',
+  KF006: '2026-12-01',
+  MK008: '2026-12-01',
+  ST017: '2026-12-01',
+  SC031: '2026-12-01',
+  AL013: '2026-12-01',
+  F024: '2026-12-01',
+  CS006: '2026-12-01',
+  BK005: '2026-12-01',
+  KST005: '2026-12-01',
+  KF005: '2026-12-01',
+  MK007: '2026-12-01',
+  ST016: '2026-12-01',
+  SC030: '2026-12-01',
+  AL012: '2026-12-01',
+  F023: '2026-12-01',
+  CS005: '2026-12-01',
+  BK004: '2026-12-01',
+  KST004: '2026-12-01',
+  KF004: '2026-12-01',
+  MK006: '2026-12-01',
+  ST006: '2026-12-01',
+  SC029: '2026-12-01',
+  AL011: '2026-12-01',
+  F022: '2026-12-01',
+  CS004: '2026-12-01',
+  BK003: '2026-12-01',
+  KST003: '2026-12-01',
+  KF003: '2026-12-01',
+  MK005: '2026-12-01',
+  SS003: '2026-12-01',
+  LS003: '2026-12-01',
+  ST005: '2026-12-01',
+  SC028: '2026-12-01',
+  AL010: '2026-12-01',
+  F021: '2026-12-01',
+  LF003: '2026-12-01',
+  CS003: '2026-12-01',
+  BK002: '2026-12-01',
+  KST002: '2026-12-01',
+  KF002: '2026-12-01',
+  MK004: '2026-12-01',
+  SH003: '2026-12-01',
+  SS002: '2026-12-01',
+  LS002: '2026-12-01',
+  ST004: '2026-12-01',
+  SC018: '2026-12-01',
+  AK004: '2026-12-01',
+  AL009: '2026-12-01',
+  F020: '2026-12-01',
+  LF002: '2026-12-01',
+  CS002: '2026-12-01',
+  BK001: '2026-12-01',
+  KCS002: '2026-12-01',
+  KST001: '2026-12-01',
+  KF001: '2026-12-01',
+  MK003: '2026-12-01',
+  WMK001: '2026-12-01',
+  SH002: '2026-12-01',
+  SS001: '2026-12-01',
+  LS001: '2026-12-01',
+  SF012: '2026-12-01',
+  ST000: '2026-12-01',
+  SC017: '2026-12-01',
+  AK003: '2026-12-01',
+  AL008: '2026-12-01',
+  F007: '2026-12-01',
+  LF001: '2026-12-01',
+  CS001: '2026-12-01',
 };
 
 // Old product codes → current codes, so old shared links (#product-F0002) still open
 const SKU_ALIASES = {'F0002':'F002','F0003':'F003','F0004':'F004','F0005':'F005','F0006':'F006','F0009':'F009','F0012':'F012','F0013':'F013','ALC001':'AL001'};
 // ── END GENERATED CATALOG ──
 
-const NEW_SKUS = new Set(['SC012', 'F006', 'KST011']);
+// "New" = first appeared on the site within the last 60 days (CATALOG_ADDED_ON is generated)
+const NEW_ARRIVAL_DAYS = 60;
+const NEW_SKUS = new Set(Object.keys(CATALOG_ADDED_ON).filter(sku =>
+  (Date.now() - Date.parse(CATALOG_ADDED_ON[sku])) < NEW_ARRIVAL_DAYS * 864e5));
 const FEATURED_SKUS = new Set(['SC001', 'SC006', 'ST003', 'F002', 'KST011']);
 
 function buildWhatsAppHref(message) {
@@ -4542,6 +4999,8 @@ function buildProduct(file, index) {
   const group = (COLLECTION_META[prefix] || {}).group || 'women';
   const fabric = CATALOG_FABRIC[sku] || meta.fabric;
   const sizes = CATALOG_SIZES[sku] || meta.sizes;
+  // Customer-facing name: curated pattern name > price-list name > series name
+  const title = PRODUCT_STYLE_NAMES[sku] || CATALOG_TITLES[sku] || `${meta.series.replace(/^The /, '')} ${meta.productLabel}`;
 
   return {
     id: index + 1,
@@ -4551,7 +5010,8 @@ function buildProduct(file, index) {
     cat: meta.cat,
     categoryLabel: meta.categoryLabel,
     series: meta.series,
-    name: `${meta.series} ${meta.productLabel} ${sku}`,
+    name: title,
+    title,
     price,
     image: photos ? photos[0] : `catalog-images/${file}`,
     hoverImage: photos ? (photos[1] || photos[0]) : `catalog-images/${file}`,
@@ -4561,7 +5021,7 @@ function buildProduct(file, index) {
     sizes,
     priceBySize: CATALOG_PRICE_BY_SIZE[sku] || null,
     group,
-    tags: [meta.series, meta.categoryLabel, sku, ...(Number.isNaN(price) ? [] : [`₹${price}`]), ...(group === 'kids' ? ['Kids Safe'] : [])],
+    tags: [meta.series, meta.categoryLabel, sku, ...(Number.isNaN(price) ? [] : [formatINR(price)]), ...(group === 'kids' ? ['Kids Safe'] : [])],
     kidSafe: group === 'kids',
     badge: NEW_SKUS.has(sku) ? 'new' : '',
     featured: FEATURED_SKUS.has(sku),
@@ -4578,15 +5038,18 @@ function canAddToCart(product) {
   return product.allowCart !== false && typeof product.price === 'number' && !Number.isNaN(product.price);
 }
 
+// Indian-style rupee formatting: 1470 → ₹1,470, 125000 → ₹1,25,000
+function formatINR(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+
 function getProductPriceLabel(product, size) {
   if (!canAddToCart(product)) return product.priceLabel || 'Price on request';
   if (product.priceBySize) {
-    if (size && product.priceBySize[size] != null) return `₹${product.priceBySize[size]}`;
+    if (size && product.priceBySize[size] != null) return formatINR(product.priceBySize[size]);
     const prices = Object.values(product.priceBySize);
     const min = Math.min(...prices);
-    return prices.some(p => p !== min) ? `From ₹${min}` : `₹${min}`;
+    return prices.some(p => p !== min) ? `From ${formatINR(min)}` : formatINR(min);
   }
-  return `₹${product.price}`;
+  return formatINR(product.price);
 }
 
 // Kids items are priced by age band — the price follows the selected size.
@@ -4648,6 +5111,10 @@ function getFilteredProducts() {
     filtered = filtered.filter(product => product.group === activeFilters.group);
   }
 
+  if (activeFilters.occasion) {
+    filtered = filtered.filter(product => matchesOccasion(product, activeFilters.occasion));
+  }
+
   if (activeFilters.size) {
     const sz = activeFilters.size;
     filtered = filtered.filter(product => {
@@ -4670,7 +5137,7 @@ let cart = [];
 let wishlist = [];
 let inventory = {};
 let inventoryLoaded = false;
-let appliedCoupon = null;     // 'MOM26' or null
+let appliedCoupon = null;     // active sale coupon code or null
 let _cartUrgencyTimer = null; // interval ID for cart urgency countdown
 let currentProduct = null;
 
@@ -4714,6 +5181,7 @@ const SEARCH_RESULT_LIMIT = 12;
 // PAGE NAVIGATION
 // ══════════════════════════════════════════
 function showPage(pageId, addToHistory = true) {
+  if (document.getElementById('shopSidebar')?.classList.contains('open')) closeFilterSheet();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const pg = document.getElementById('page-' + pageId);
   if (pg) {
@@ -4765,10 +5233,32 @@ function renderSizeFilterChips(category) {
 
 function showShopWithFilter(filter) {
   if (filter === 'women' || filter === 'kids' || filter === 'men') { showShopGroup(filter); return; }
+  if (filter && filter.startsWith('occasion-')) { showShopOccasion(filter.slice(9)); return; }
   activeFilters = { category: filter };
   renderSizeFilterChips(filter);
   showPage('shop', false);
   history.pushState({ type: 'shop', filter }, '', '#shop-' + filter);
+}
+
+// Shop by Occasion — which series (and premium fabrics) suit each occasion
+const OCCASIONS = {
+  festive: { label: 'Festive', cats: ['anarkali', 'long-frocks', 'frocks', 'co-ord-sets', 'a-line', 'kids-frocks', 'kids-skirt-top', 'kids-co-ords', 'mens-kurtas', 'boys-kurtas'] },
+  pooja:   { label: 'Pooja / Temple', cats: ['straight-cut-kurtis', 'anarkali', 'long-frocks', 'skirts', 'kids-skirt-top', 'kids-frocks', 'mens-kurtas', 'boys-kurtas'] },
+  casual:  { label: 'Casual Daily', cats: ['fusion-tops', 'straight-cut-kurtis', 'a-line', 'skirts', 'shirt', 'long-tops', 'jumpsuit', 'mini-kurtis', 'kids-co-ords', 'kids-frocks'] },
+  wedding: { label: 'Wedding', cats: ['long-frocks', 'anarkali'], fabrics: /silk|narayanpet|mangalagiri|handloom|nizam|chanderi/i },
+  office:  { label: 'Office Wear', cats: ['straight-cut-kurtis', 'a-line', 'co-ord-sets', 'long-tops', 'shirt', 'fusion-tops'], groups: ['women'] },
+};
+function matchesOccasion(product, key) {
+  const o = OCCASIONS[key];
+  if (!o) return true;
+  if (o.groups && !o.groups.includes(product.group)) return false;
+  return o.cats.includes(product.cat) || (o.fabrics ? o.fabrics.test(product.fabric) : false);
+}
+function showShopOccasion(key) {
+  activeFilters = { occasion: key };
+  renderSizeFilterChips(null);
+  showPage('shop', false);
+  history.pushState({ type: 'shop', filter: 'occasion-' + key }, '', '#shop-occasion-' + key);
 }
 
 // Women / Kids / Men "View All" — every series in that group
@@ -4814,8 +5304,8 @@ function buildProductCard(p) {
   const cardImg      = displayPattern ? displayPattern.imgs[0] : p.image;
   const cardHoverImg = displayPattern ? (displayPattern.imgs[1] || displayPattern.imgs[0]) : (p.hoverImage || p.image);
 
-  const headline = displayPattern ? displayPattern.name : (PRODUCT_STYLE_NAMES[p.sku] || p.series);
-  const subtitle  = displayPattern ? `${p.series} · ${p.categoryLabel}` : p.categoryLabel;
+  const headline = displayPattern ? displayPattern.name : p.title;
+  const subtitle  = displayPattern ? `${p.series} · ${p.categoryLabel}` : `${p.series.replace(/^The /, '')} · ${p.sku}`;
 
   const badgeSoHTML = treatAsGroup
     ? `<span class="badge-so badge-inquiry card-so-badge"${isSoldOut ? '' : ' style="display:none"'}>Request for Inquiry</span>`
@@ -4860,6 +5350,7 @@ function buildProductCard(p) {
       <img class="product-img-hover" src="${cardHoverImg}" alt="${headline}" loading="lazy">
       <div class="card-badges">
         ${badgeSoHTML}
+        ${p.badge === 'new' && !isSoldOut ? '<span class="badge badge-new">New</span>' : ''}
         ${p.kidSafe ? '<span class="badge-kidsafe">Kids Safe</span>' : ''}
       </div>
       <div class="product-actions" onclick="event.stopPropagation()">
@@ -5050,7 +5541,10 @@ function isTypingTarget(target) {
 function initHomeGrids() {
   const el = document.getElementById('homeProductGrid');
   if (!el) return;
-  const homeProducts = sortProductList(products.filter(p => !p.isGroupHidden && !isFullySoldOut(p)), 'series').slice(0, 8);
+  // Newest in-stock arrivals (falls back to any in-stock pieces if nothing is new)
+  const pool = products.filter(p => !p.isGroupHidden && !isFullySoldOut(p));
+  const fresh = pool.filter(p => p.badge === 'new');
+  const homeProducts = sortProductList(fresh.length >= 4 ? fresh : pool, 'newest').slice(0, 8);
   el.innerHTML = homeProducts.map(buildProductCard).join('');
 }
 
@@ -5080,6 +5574,7 @@ function initShopGrid() {
     ? filtered.map(buildProductCard).join('')
     : emptyHTML;
   document.getElementById('shopResultCount').textContent = `Showing ${filtered.length} products`;
+  updateFilterSheetLabels(filtered.length);
   document.querySelectorAll('.filter-chip').forEach(chip => {
     chip.classList.toggle(
       'selected',
@@ -5184,8 +5679,8 @@ function openProduct(id, addToHistory = true) {
         <a href="#shop" onclick="event.preventDefault(); showPage('shop')">Shop</a><span>/</span>
         <span style="color:var(--text)">${p.series}</span>
       </div>
-      <div class="detail-cat">${p.categoryLabel}</div>
-      <h1 class="detail-name">${p.series}</h1>
+      <div class="detail-cat">${p.series.replace(/^The /, '')} · ${p.categoryLabel}</div>
+      <h1 class="detail-name">${p.title}</h1>
       <div class="detail-rating"><span>${p.sku}</span></div>
       <div class="detail-price">
         <span class="current">${getProductPriceLabel(p)}</span>
@@ -5638,7 +6133,7 @@ function renderCart() {
       <div class="cart-item-info">
         <div class="cart-item-name">${item.name}</div>
         <div class="cart-item-meta">${item.sku} • Size: ${item.selectedSize || getDefaultSize(item)} • ${item.fabric}</div>
-        <div class="cart-item-price">₹${item.price * item.qty}</div>
+        <div class="cart-item-price">${formatINR(item.price * item.qty)}</div>
         <div class="cart-item-controls">
           <div class="cart-qty">
             <button onclick="updateCartQty(${i},-1)">−</button>
@@ -5672,15 +6167,15 @@ function renderCart() {
   // ── Build HTML sections ────────────────────────────────────────────────────
   const urgencyHTML = saleState === 'live' ? `
     <div class="cart-urgency visible" id="cartUrgency">
-      ⏰ Sale ends in <strong id="cartUrgencyTimer">—</strong> — apply <strong>MOM26</strong> before it's gone!
+      ⏰ Sale ends in <strong id="cartUrgencyTimer">—</strong> — apply <strong>${SALE_COUPON_CODE}</strong> before it's gone!
     </div>` : '';
 
   const couponHTML = couponResult ? `
     <div class="coupon-applied-badge">
       <span class="badge-check">✓</span>
-      <span><strong>MOM26</strong> — ${couponResult.badgeText}</span>
+      <span><strong>${SALE_COUPON_CODE}</strong> — ${couponResult.badgeText}</span>
       <button class="badge-remove" onclick="removeCoupon()">Remove</button>
-    </div>` : `
+    </div>` : saleState === 'none' ? '' : `
     <div class="cart-coupon">
       <input class="coupon-input" placeholder="Enter coupon code" id="couponInput"
              onkeydown="if(event.key==='Enter')applyCoupon()">
@@ -5689,13 +6184,13 @@ function renderCart() {
 
   const discountRowHTML = couponResult ? `
     <div class="cart-summary-row row-discount">
-      <span>Discount (MOM26)</span>
-      <span class="discount-amt">−₹${discountAmt}</span>
+      <span>Discount (${SALE_COUPON_CODE})</span>
+      <span class="discount-amt">−${formatINR(discountAmt)}</span>
     </div>` : '';
 
   const shippingHTML = shipping === 0
     ? `<span style="color:var(--teal)">Free</span>`
-    : `₹${shipping}`;
+    : formatINR(shipping);
 
   const waMsg = `Hi! I'd like to order ${cart.map(item => `${item.sku} (${item.selectedSize}, qty:${item.qty})`).join(', ')}.`;
 
@@ -5703,10 +6198,10 @@ function renderCart() {
     ${urgencyHTML}
     ${couponHTML}
     <div class="cart-summary-rows">
-      <div class="cart-summary-row row-subtotal"><span>Subtotal</span><span>₹${subtotal}</span></div>
+      <div class="cart-summary-row row-subtotal"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
       ${discountRowHTML}
       <div class="cart-summary-row row-shipping"><span>Shipping</span><span>${shippingHTML}</span></div>
-      <div class="cart-summary-row row-total"><span>Total</span><span>₹${total}</span></div>
+      <div class="cart-summary-row row-total"><span>Total</span><span>${formatINR(total)}</span></div>
     </div>
     <button class="btn btn-teal btn-full" style="margin-top:12px;" onclick="checkout()">Proceed to Checkout →</button>
     <a class="btn btn-whatsapp btn-full" style="margin-top:8px;" href="${buildWhatsAppHref(waMsg)}" target="_blank">${WA_ICON} Order via WhatsApp</a>`;
@@ -5882,6 +6377,24 @@ function toggleFilter(chip, type, value) {
   initShopGrid();
 }
 
+function openFilterSheet() {
+  document.getElementById('shopSidebar')?.classList.add('open');
+  document.getElementById('filterSheetOverlay')?.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeFilterSheet() {
+  document.getElementById('shopSidebar')?.classList.remove('open');
+  document.getElementById('filterSheetOverlay')?.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function updateFilterSheetLabels(count) {
+  const n = ['category', 'size', 'group', 'occasion'].filter(k => activeFilters[k]).length;
+  const badge = document.getElementById('shopFilterCount');
+  if (badge) badge.textContent = n ? String(n) : '';
+  const apply = document.getElementById('filterSheetApply');
+  if (apply) apply.textContent = `Show ${count} product${count === 1 ? '' : 's'}`;
+}
+
 function clearSingleFilter(type) {
   delete activeFilters[type];
   initShopGrid();
@@ -5900,6 +6413,10 @@ function renderActiveFilters() {
 
   if (activeFilters.group) {
     filters.push({ type: 'group', label: GROUP_LABEL[activeFilters.group] || activeFilters.group });
+  }
+
+  if (activeFilters.occasion && OCCASIONS[activeFilters.occasion]) {
+    filters.push({ type: 'occasion', label: OCCASIONS[activeFilters.occasion].label });
   }
 
   if (activeFilters.size) {
@@ -5927,7 +6444,20 @@ function sortProducts(val) {
 // ══════════════════════════════════════════
 // MODALS
 // ══════════════════════════════════════════
-function openSizeModal() { document.getElementById('sizeModal').classList.add('open'); }
+// Product-page size guide shows the chart for the product's group (women / kids / men)
+let _sizeModalWomenHTML = null;
+function openSizeModal() {
+  const modal = document.getElementById('sizeModal');
+  const body = modal && modal.querySelector('.modal-body');
+  if (body) {
+    if (_sizeModalWomenHTML === null) _sizeModalWomenHTML = body.innerHTML;
+    const group = currentProduct && currentProduct.group;
+    const src = group === 'kids' ? document.getElementById('sizeTab-kids')
+              : group === 'men'  ? document.getElementById('sizeTab-mens') : null;
+    body.innerHTML = src ? src.innerHTML : _sizeModalWomenHTML;
+  }
+  modal.classList.add('open');
+}
 function closeSizeModal() { document.getElementById('sizeModal').classList.remove('open'); }
 
 // ══════════════════════════════════════════
@@ -6144,8 +6674,11 @@ window.addEventListener('popstate', function(e) {
   if (!state) { showPage('home', false); return; }
   if (state.type === 'product') openProduct(state.id, false);
   else if (state.type === 'shop') {
-    activeFilters = { category: state.filter };
-    renderSizeFilterChips(state.filter);
+    const f = state.filter || '';
+    if (f === 'women' || f === 'kids' || f === 'men') activeFilters = { group: f };
+    else if (f.startsWith('occasion-')) activeFilters = { occasion: f.slice(9) };
+    else activeFilters = f ? { category: f } : {};
+    renderSizeFilterChips(activeFilters.category || null);
     showPage('shop', false);
   }
   else if (state.type === 'page') showPage(state.pageId, false);
@@ -6156,9 +6689,46 @@ window.addEventListener('popstate', function(e) {
 // ══════════════════════════════════════════
 // SERIES CAROUSEL
 // ══════════════════════════════════════════
+// Homepage "Our Collections" carousel + marquee. Edit this list to change what's featured.
+const HOME_COLLECTIONS = [
+  { name: 'The Co-ord Set Series', filter: 'co-ord-sets',        img: 'catalog-images/CS012_1.jpg', isNew: true },
+  { name: 'The Long Frock Series', filter: 'long-frocks',        img: 'catalog-images/LF001_1.jpg', isNew: true },
+  { name: 'The Riju Series',       filter: 'straight-cut-kurtis', img: 'catalog-images/SC001_1.png' },
+  { name: 'The Anarkali Series',   filter: 'anarkali',           img: 'catalog-images/AK003_1.jpg' },
+  { name: 'The Ananta Series',     filter: 'frocks',             img: 'catalog-images/F0005_1.png' },
+  { name: 'The A-Line Series',     filter: 'a-line',             img: 'catalog-images/AL010_1.jpg' },
+  { name: 'The Alpa Series',       filter: 'fusion-tops',        img: 'catalog-images/ST011_1.png' },
+  { name: "Men's Kurtas",          filter: 'men',                img: 'catalog-images/MK003_1.jpg', isNew: true },
+  { name: 'Kids Frocks',           filter: 'kids-frocks',        img: 'catalog-images/KF004_1.jpg', isNew: true },
+  { name: 'The Aira Series',       filter: 'kids-skirt-top',     img: 'catalog-images/KST013_1.jpg' },
+];
+
 (function() {
-  const SC_TOTAL = 4;
+  let SC_TOTAL = HOME_COLLECTIONS.length;
   const SC_VISIBLE = 3;
+
+  function scBuild() {
+    const track = document.getElementById('scTrack');
+    if (!track) return;
+    const card = (c, clone) => `
+          <div class="sc-card${clone ? ' sc-clone' : ''}" data-href="#shop-${c.filter}" onclick="showShopWithFilter('${c.filter}')">
+            <div class="sc-img-wrap"><img src="${c.img}" alt="${escapeHtml(c.name)}" loading="lazy">${c.isNew ? '<span class="badge badge-new sc-new">New</span>' : ''}</div>
+            <div class="sc-label">${escapeHtml(c.name)}</div>
+          </div>`;
+    // real cards + clones of the first SC_VISIBLE for a seamless loop
+    track.innerHTML = HOME_COLLECTIONS.map(c => card(c, false)).join('') +
+                      HOME_COLLECTIONS.slice(0, SC_VISIBLE).map(c => card(c, true)).join('');
+    const dots = document.getElementById('scDots');
+    if (dots) dots.innerHTML = HOME_COLLECTIONS.map((_, i) =>
+      `<button class="sc-dot${i === 0 ? ' active' : ''}" onclick="scGoTo(${i})" aria-label="Show collection ${i + 1}"></button>`).join('');
+    const mq = document.getElementById('homeMarquee');
+    if (mq) {
+      const items = [...HOME_COLLECTIONS.map(c => c.name), 'The Mom & Kids Collection']
+        .map(n => `<div class="marquee-item"><span class="marquee-dot">✦</span> ${escapeHtml(n)}</div>`).join('');
+      mq.innerHTML = items + items; // doubled for the seamless scroll
+    }
+    SC_TOTAL = HOME_COLLECTIONS.length;
+  }
   let scIdx = 0;
   let scBusy = false;
   let scTimer = null;
@@ -6215,6 +6785,7 @@ window.addEventListener('popstate', function(e) {
   }
 
   function scInit() {
+    scBuild();
     const track = document.getElementById('scTrack');
     if (!track) return;
 
@@ -6246,7 +6817,7 @@ window.addEventListener('popstate', function(e) {
 // COLLECTIONS — single source of truth, rendered into every browse surface
 // (collections page, side menu, search chips, shop filter chips). Add a new
 // series to SERIES_META + COLLECTION_META and it appears everywhere automatically.
-// The homepage carousel + marquee stay curated static markup by design.
+// The homepage carousel + marquee are curated in HOME_COLLECTIONS.
 // ══════════════════════════════════════════
 // COLLECTION_META moved next to SERIES_META (product builder needs each series group)
 // Non-series collections that still belong on the Collections page.
@@ -6350,7 +6921,7 @@ fetch('inventory.json').then(r => r.ok ? r.json() : {}).then(data => {
     const row = inventory[p.sku];
     if (row && typeof row.price === 'number' && row.price > 0 && row.price !== p.price) {
       p.price = row.price;
-      p.tags = p.tags.map(t => /^₹\d/.test(t) ? `₹${row.price}` : t);
+      p.tags = p.tags.map(t => /^₹\d/.test(t) ? formatINR(row.price) : t);
     }
   });
   inventoryLoaded = true;
@@ -7050,7 +7621,6 @@ function mdcAddToCartForPat(pid) {
 </script>
 
 <!-- MOTHER'S DAY SALE COMPONENTS (must load after DOM is ready) -->
-<script src="sale/stickyBar.js"></script>
-<script src="sale/heroBanner.js"></script>
+
 </body>
 </html>

@@ -6,7 +6,7 @@
   'use strict';
 
   const state = getSaleState();
-  if (state === 'ended') return; // nothing to show
+  if (state === 'ended' || state === 'none') return; // nothing to show
 
   // ── Build and insert bar ──────────────────────────────────────────────────
   const bar = document.createElement('div');
