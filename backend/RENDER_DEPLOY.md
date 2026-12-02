@@ -27,6 +27,22 @@
 4. Select Mail + Other → type "AARK Website"
 5. Copy the 16-character password → paste into Render env vars
 
+## Razorpay (online payments)
+
+Keys go **only** into Render → aark-backend → Environment. Never in the repo, never in chat.
+
+1. Razorpay Dashboard → switch to **Test Mode** → Account & Settings → API Keys → Generate Key.
+2. Render → Environment → add `RAZORPAY_KEY_ID` (starts `rzp_test_`) and `RAZORPAY_KEY_SECRET`.
+3. Razorpay Dashboard (Test Mode) → Account & Settings → Webhooks → Add New Webhook:
+   - URL: `https://aark-backend-dkn9.onrender.com/razorpay-webhook`
+   - Secret: make up a long random string; put the same value in Render as `RAZORPAY_WEBHOOK_SECRET`
+   - Events: `order.paid`, `payment.captured`, `payment.failed`
+4. Save. Render redeploys with the new variables.
+5. Test: open `https://aarkfusion.com/checkout.html?paytest=1` with something in the cart. Customers without `?paytest=1` keep seeing UPI QR while the keys are test keys.
+   Test card `5267 3181 8797 5449` (Mastercard, domestic), any future expiry, any CVV; or UPI ID `success@razorpay` (`failure@razorpay` to try a failed payment). Emails arrive with `[TEST]` in the subject; stock is not touched.
+6. Go live (after Razorpay activates the account): generate **Live** keys, add a Live-mode webhook with the same URL/events, and replace the three Render variables. The checkout switches to online payment for everyone automatically.
+7. Turn off online payment at any time by deleting `RAZORPAY_KEY_ID` in Render: the checkout falls back to UPI QR.
+
 ## After Deploy
 
 Test the health check:

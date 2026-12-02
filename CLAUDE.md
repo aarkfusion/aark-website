@@ -71,8 +71,9 @@ To refresh from the Google Sheet: export the workbook (Drive → xlsx), write ea
 ## Backend (`backend/app.py`, Render)
 
 - `POST /place-order` — emails owner + customer; **re-prices the order against `prices.json`** (plus admin price overrides in `inventory.json`) and flags mismatches in the owner email (never blocks, never tells the browser); deducts stock in `inventory.json` and appends to `data/sales-log.json` via the GitHub API.
+- **Online payments (Razorpay, `backend/razorpay_gateway.py`):** `GET /payment-config` (public key + mode) → `POST /create-order` (server prices the cart from `prices.json` + admin overrides + shipping, checks stock, creates the Razorpay order; customer + cart are stored in the order's `notes`, so no database) → Razorpay pop-up on `checkout.html` → `POST /verify-payment` (HMAC signature, then amount/status re-checked with Razorpay; captures if only authorized) → fulfilment in a background thread: owner + customer emails, stock deduction, sales log. `POST /razorpay-webhook` (`order.paid`, `payment.captured`, `payment.failed`) is the backup path. Fulfilment runs once per order: in-process set + the sales-log append on GitHub (SHA check) is the claim. Test keys (`rzp_test_`): checkout shows the button only with `?paytest=1`; emails say `[TEST]`; stock and sales log untouched. Without keys the checkout falls back to manual UPI (QR + UTR). Sale coupons are priced only in the browser, so coupon orders use manual UPI.
 - `POST /contact`, `POST /admin/login`, `GET/POST /admin/inventory` (admin page).
-- Env: `GMAIL_*`, `OWNER_EMAIL`, `ADMIN_PASSWORD`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, optional `PRICES_URL`, `SHIPPING_FLAT`, `SHIPPING_FREE_AT`.
+- Env: `GMAIL_*`, `OWNER_EMAIL`, `ADMIN_PASSWORD`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, optional `PRICES_URL`, `SHIPPING_FLAT`, `SHIPPING_FREE_AT`. Razorpay secrets live only in Render.
 
 ## Deploy
 

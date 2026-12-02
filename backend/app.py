@@ -6,7 +6,10 @@ import os
 import base64
 import json
 import secrets
+import threading
+import html as _html
 import requests
+import razorpay_gateway as rzp
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime
@@ -154,6 +157,26 @@ def build_owner_email(d):
     <p style="font-size: 20px; font-weight: bold; color: #1a1a1a; text-align: right; margin-top: 16px;">Total: &#8377;{d['order_total']}</p>
     {_price_warning_html(d.get('_price_check'))}
 
+    {_owner_payment_html(d, mailto_subject, mailto_body)}
+  </div>
+  <div style="background: #1a1a1a; padding: 16px; border-radius: 0 0 8px 8px; text-align: center;">
+    <p style="color: #c4a050; margin: 0; font-size: 12px; letter-spacing: 2px;">AARK — Tradition, Styled for Today</p>
+  </div>
+</div>
+"""
+
+
+def _owner_payment_html(d, mailto_subject, mailto_body):
+    if d.get('payment_gateway') == 'razorpay':
+        return f"""
+    <h3 style="color: #008080; margin-top: 24px;">Payment</h3>
+    <div style="padding: 16px 20px; background: #e8f6ee; border-left: 4px solid #27ae60; border-radius: 6px; color: #1a1a1a;">
+      <p style="margin: 0; font-weight: bold;">&#10003; Paid online and confirmed by Razorpay. No manual check needed.</p>
+      <p style="margin: 8px 0 0; font-family: monospace;">Payment ID: {d['utr_number']}</p>
+      <p style="margin: 4px 0 0;">Method: {d.get('payment_method') or 'online'}</p>
+      <p style="margin: 8px 0 0;">The customer has already been told the payment is confirmed. Dispatch within 3&#8211;5 business days.</p>
+    </div>"""
+    return f"""
     <h3 style="color: #008080; margin-top: 24px;">Payment Reference (UTR)</h3>
     <div style="background: #1a1a1a; color: #c4a050; padding: 16px; border-radius: 4px; font-size: 20px; text-align: center; letter-spacing: 4px; font-family: monospace;">{d['utr_number']}</div>
 
@@ -163,16 +186,16 @@ def build_owner_email(d):
          style="display: inline-block; background: #008080; color: white; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: bold;">
         Send Processing Email to Customer
       </a>
-    </div>
-  </div>
-  <div style="background: #1a1a1a; padding: 16px; border-radius: 0 0 8px 8px; text-align: center;">
-    <p style="color: #c4a050; margin: 0; font-size: 12px; letter-spacing: 2px;">AARK — Tradition, Styled for Today</p>
-  </div>
-</div>
-"""
+    </div>"""
 
 
 def build_customer_email(d):
+    paid_online = d.get('payment_gateway') == 'razorpay'
+    intro = ('Your payment is confirmed and your order is being prepared.' if paid_online else
+             'We have received your order and your payment reference number. Our team is currently verifying your payment — this usually takes a few hours during business hours.')
+    ref_label = 'Payment ID' if paid_online else 'UPI Ref'
+    next_steps = ('We will dispatch your order within 3&#8211;5 business days and share tracking details on WhatsApp or email.' if paid_online else
+                  'Once we verify your payment, you will receive another email confirming your order is being processed. Expected dispatch is 3&#8211;5 business days after confirmation.')
     return f"""
 <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 32px; background: #f9f7f3;">
   <div style="background: #008080; padding: 24px; border-radius: 8px 8px 0 0; text-align: center;">
@@ -181,7 +204,7 @@ def build_customer_email(d):
   </div>
   <div style="background: white; padding: 32px; border: 1px solid #e8e4dc;">
     <h2 style="color: #1a1a1a;">Thank you, {d['customer_name']}! &#127881;</h2>
-    <p style="color: #444; line-height: 1.7;">We have received your order and your payment reference number. Our team is currently verifying your payment — this usually takes a few hours during business hours.</p>
+    <p style="color: #444; line-height: 1.7;">{intro}</p>
 
     <div style="background: #f9f7f3; border: 1px solid #A37E2C; border-radius: 8px; padding: 20px; margin: 24px 0;">
       <p style="margin: 0 0 8px; color: #666; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">Your Order ID</p>
@@ -191,11 +214,11 @@ def build_customer_email(d):
     <h3 style="color: #008080;">Order Summary</h3>
     <div style="background: #f9f7f3; padding: 16px; border-radius: 4px; white-space: pre-line; color: #333;">{d['order_items']}</div>
     <p style="font-size: 18px; font-weight: bold; color: #1a1a1a; text-align: right;">Total Paid: &#8377;{d['order_total']}</p>
-    <p style="color: #666; font-size: 13px; text-align: right;">UPI Ref: {d['utr_number']}</p>
+    <p style="color: #666; font-size: 13px; text-align: right;">{ref_label}: {d['utr_number']}</p>
 
     <div style="background: #fffbef; border-left: 4px solid #A37E2C; padding: 16px; margin-top: 24px; border-radius: 0 4px 4px 0;">
       <p style="margin: 0; color: #1a1a1a;"><strong>What happens next?</strong></p>
-      <p style="margin: 8px 0 0; color: #555; line-height: 1.6;">Once we verify your payment, you will receive another email confirming your order is being processed. Expected dispatch is 3&#8211;5 business days after confirmation.</p>
+      <p style="margin: 8px 0 0; color: #555; line-height: 1.6;">{next_steps}</p>
     </div>
 
     <div style="text-align: center; margin-top: 32px;">
@@ -470,6 +493,8 @@ def _append_sales_log(cart_items, order_id):
                 payload = r.json()
                 log = json.loads(base64.b64decode(payload.get('content', '')).decode('utf-8') or '[]')
                 sha = payload.get('sha')
+            if any(isinstance(e, dict) and e.get('order_id') == order_id for e in log):
+                return True, 'duplicate'
             log.append(entry)
             body = {
                 'message': f'Sales log: order {order_id}',
@@ -585,6 +610,204 @@ def admin_put_inventory():
         return jsonify({"error": "GitHub commit failed", "detail": detail}), 502
     except Exception as e:
         return jsonify({"error": "Server error", "detail": str(e)}), 500
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Online payments (Razorpay): cards, UPI, net banking, wallets
+#
+#   GET  /payment-config     public key + mode, so the checkout knows what to show
+#   POST /create-order       server prices the cart, checks stock, creates the Razorpay order
+#   POST /verify-payment     browser hands back the payment; signature + amount checked
+#   POST /razorpay-webhook   backup path if the browser never comes back
+#
+# Fulfilment (emails, stock deduction, sales log) runs exactly once per order:
+# an in-process set covers the same worker, and the sales log on GitHub is the
+# cross-process claim (its SHA check makes the append atomic).
+# Test-mode orders (rzp_test_ keys) email with a [TEST] subject and never touch
+# stock or the sales log.
+# ══════════════════════════════════════════════════════════════════════════
+
+_fulfilled_lock = threading.Lock()
+_fulfilled = set()
+
+
+def _esc(v):
+    return _html.escape(str(v or ''))
+
+
+def _price_overrides(inventory):
+    return {k: v['price'] for k, v in (inventory or {}).items()
+            if isinstance(v, dict) and isinstance(v.get('price'), (int, float))}
+
+
+def _load_inventory_for_checkout():
+    try:
+        inv, _ = _github_get_inventory()
+        return inv
+    except Exception:
+        r = requests.get('https://aarkfusion.com/inventory.json', timeout=10, headers={'Cache-Control': 'no-cache'})
+        r.raise_for_status()
+        return r.json()
+
+
+@app.route('/payment-config', methods=['GET'])
+def payment_config():
+    return jsonify({'razorpay': rzp.public_config()}), 200
+
+
+@app.route('/create-order', methods=['POST'])
+def create_order():
+    if not rzp.is_configured():
+        return jsonify({'error': 'Online payment is not available right now.'}), 503
+    data = request.get_json(silent=True) or {}
+    customer = data.get('customer') or {}
+    for field in ('name', 'email', 'phone', 'address'):
+        if not str(customer.get(field) or '').strip():
+            return jsonify({'error': f'Missing {field}.'}), 400
+    try:
+        prices = _fetch_prices()
+        inventory = _load_inventory_for_checkout()
+    except Exception as e:
+        print(f'ERROR loading catalog for create-order: {e}')
+        return jsonify({'error': 'Could not load prices. Please try again.'}), 502
+
+    priced = rzp.price_cart(data.get('cart_items'), prices, _price_overrides(inventory), inventory,
+                            SHIPPING_FLAT, SHIPPING_FREE_AT)
+    if not priced['ok']:
+        return jsonify({'error': ' '.join(priced['errors']) or 'Could not price this order.',
+                        'problems': priced['errors']}), 409
+
+    order_id = rzp.new_order_id()
+    test_mode = rzp.mode() == 'test'
+    try:
+        notes = rzp.pack_notes(order_id, customer, priced['lines'], priced['shipping'], test_mode)
+        rzp_order = rzp.create_order(priced['total'], order_id, notes)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        print(f'ERROR creating Razorpay order: {e}')
+        return jsonify({'error': 'Could not start the payment. Please try again.'}), 502
+
+    return jsonify({
+        'order_id': order_id,
+        'razorpay_order_id': rzp_order['id'],
+        'amount': rzp_order['amount'],          # paise
+        'currency': 'INR',
+        'key_id': rzp.key_id(),
+        'total': priced['total'],
+        'subtotal': priced['subtotal'],
+        'shipping': priced['shipping'],
+        'lines': priced['lines'],
+        'mode': rzp.mode(),
+    }), 200
+
+
+def _fulfil_paid_order(rzp_order, payment):
+    """Emails, stock deduction and sales log for a confirmed payment. Runs once per order."""
+    o = rzp.unpack_notes(rzp_order.get('notes'))
+    order_id = o['order_id'] or rzp_order.get('receipt')
+    with _fulfilled_lock:
+        if order_id in _fulfilled:
+            return 'duplicate'
+        _fulfilled.add(order_id)
+
+    cart_items = [{'sku': l['sku'], 'size': l['size'], 'qty': l['qty']} for l in o['lines']]
+    if not o['test']:
+        log_ok, log_detail = _append_sales_log(cart_items, order_id)
+        if log_ok and log_detail == 'duplicate':
+            print(f'Order {order_id} already fulfilled by another worker')
+            return 'duplicate'
+        if not log_ok:
+            print(f'ERROR appending sales log for {order_id}: {log_detail}')
+
+    total = int(rzp_order['amount']) // 100
+    items = '\n'.join(f"{l['sku']} — Size: {l['size']} × {l['qty']} = ₹{l['price'] * l['qty']:,}" for l in o['lines'])
+    if o['shipping']:
+        items += f"\nShipping = ₹{o['shipping']}"
+    paid_at = datetime.fromtimestamp(payment.get('created_at') or datetime.now().timestamp(), rzp.IST)
+    d = {
+        'order_id': _esc(order_id), 'customer_name': _esc(o['name']), 'customer_email': _esc(o['email']),
+        'customer_phone': _esc(o['phone']), 'customer_address': _esc(o['address']),
+        'order_items': _esc(items), 'order_total': f'{total:,}', 'utr_number': _esc(payment.get('id')),
+        'date': paid_at.strftime('%d/%m/%Y, %I:%M %p IST'), 'payment_gateway': 'razorpay',
+        'payment_method': _esc(payment.get('method')),
+    }
+    tag = '[TEST] ' if o['test'] else ''
+    for to, subject, body in ((OWNER_EMAIL, f"{tag}New AARK Order — {order_id} (paid online)", build_owner_email(d)),
+                              (o['email'], f"{tag}Your AARK Order {order_id} — Payment Confirmed", build_customer_email(d))):
+        try:
+            send_email(to, subject, body)
+        except Exception as e:
+            print(f'ERROR sending email for {order_id} to {to}: {e}')
+
+    if not o['test']:
+        ok, detail = _deduct_inventory_for_order(cart_items, order_id)
+        if not ok:
+            print(f'ERROR auto-deducting inventory for {order_id}: {detail}')
+            try:
+                send_email(OWNER_EMAIL, f'AARK: manual inventory reconciliation needed for {order_id}',
+                           f'<p>Order <b>{_esc(order_id)}</b> was paid, but the automatic inventory deduction failed.</p>'
+                           f'<p>Reason: {_esc(detail)}</p><pre>{_esc(json.dumps(cart_items, indent=2))}</pre>')
+            except Exception as alert_err:
+                print(f'ERROR sending reconciliation alert: {alert_err}')
+    print(f'Fulfilled {"TEST " if o["test"] else ""}order {order_id} ({payment.get("id")})')
+    return 'fulfilled'
+
+
+def _fulfil_in_background(rzp_order, payment):
+    def run():
+        try:
+            _fulfil_paid_order(rzp_order, payment)
+        except Exception as e:
+            print(f'CRITICAL fulfilment error for {rzp_order.get("receipt")}: {e}')
+    threading.Thread(target=run, daemon=True).start()
+
+
+@app.route('/verify-payment', methods=['POST'])
+def verify_payment():
+    data = request.get_json(silent=True) or {}
+    rzp_order_id = data.get('razorpay_order_id')
+    rzp_payment_id = data.get('razorpay_payment_id')
+    if not rzp.verify_payment_signature(rzp_order_id, rzp_payment_id, data.get('razorpay_signature')):
+        return jsonify({'error': 'Payment could not be verified.'}), 400
+    try:
+        rzp_order = rzp.fetch_order(rzp_order_id)
+        ok, detail, payment = rzp.confirm_payment(rzp_order, rzp.fetch_payment(rzp_payment_id))
+    except Exception as e:
+        print(f'ERROR verifying payment {rzp_payment_id}: {e}')
+        return jsonify({'error': 'Could not reach the payment provider. If money was taken, your order is safe; we will confirm by email.'}), 502
+    if not ok:
+        print(f'PAYMENT REJECTED {rzp_payment_id}: {detail}')
+        return jsonify({'error': 'Payment could not be verified.'}), 400
+    _fulfil_in_background(rzp_order, payment)
+    return jsonify({'success': True, 'order_id': rzp.unpack_notes(rzp_order.get('notes'))['order_id'],
+                    'payment_id': payment['id'], 'method': payment.get('method')}), 200
+
+
+@app.route('/razorpay-webhook', methods=['POST'])
+def razorpay_webhook():
+    raw = request.get_data()
+    if not rzp.verify_webhook_signature(raw, request.headers.get('X-Razorpay-Signature')):
+        return jsonify({'error': 'bad signature'}), 400
+    event = request.get_json(silent=True) or {}
+    name = event.get('event')
+    payment = ((event.get('payload') or {}).get('payment') or {}).get('entity') or {}
+    if name == 'payment.failed':
+        print(f"Payment failed: {payment.get('id')} order {payment.get('order_id')}: {payment.get('error_description')}")
+        return jsonify({'ok': True}), 200
+    if name not in ('order.paid', 'payment.captured') or not payment.get('order_id'):
+        return jsonify({'ok': True, 'ignored': name}), 200
+    try:
+        rzp_order = rzp.fetch_order(payment['order_id'])
+        ok, detail, payment = rzp.confirm_payment(rzp_order, payment)
+    except Exception as e:
+        print(f'ERROR in webhook for {payment.get("id")}: {e}')
+        return jsonify({'error': 'retry'}), 502      # Razorpay retries non-2xx
+    if not ok:
+        print(f'WEBHOOK payment not fulfilled {payment.get("id")}: {detail}')
+        return jsonify({'ok': True}), 200
+    _fulfil_in_background(rzp_order, payment)
+    return jsonify({'ok': True}), 200
 
 
 if __name__ == '__main__':

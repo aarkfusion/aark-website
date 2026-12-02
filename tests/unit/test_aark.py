@@ -347,8 +347,12 @@ try:
     with open('checkout.html') as f:
         co_html = f.read()
 
-    check('aark-backend-dkn9.onrender.com/place-order' in co_html,
+    check("API_BASE = 'https://aark-backend-dkn9.onrender.com'" in co_html and "API_BASE + '/place-order'" in co_html,
           'Backend /place-order URL is correct')
+    check(all(p in co_html for p in ("'/payment-config'", "'/create-order'", "'/verify-payment'")),
+          'Checkout calls the online-payment endpoints')
+    check('checkout.razorpay.com/v1/checkout.js' in co_html and 'paytest' in co_html,
+          'Razorpay checkout is loaded on demand; test keys hidden behind ?paytest=1')
     check('aark_confirmed_deductions' in co_html,
           'Checkout writes confirmed deductions to localStorage on success')
     check('AbortController' in co_html,

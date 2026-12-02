@@ -343,6 +343,18 @@ button { cursor: pointer; font-family: inherit; border: none; }
 }
 .upi-app-icon { font-size: 1.2rem; }
 
+/* ── ONLINE PAYMENT (Razorpay) ── */
+#gatewayPay { display: none; margin-top: 20px; }
+#gatewayPay.visible { display: block; }
+.gateway-methods { margin-top: 10px; text-align: center; font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.02em; }
+.gateway-methods svg { vertical-align: -2px; margin-right: 4px; }
+.gateway-test { display: none; margin-top: 14px; padding: 10px 14px; border-radius: 6px; background: #fff6df; border: 1px dashed #A37E2C; color: #6b5214; font-size: 0.8rem; text-align: center; }
+.gateway-test.show { display: block; }
+.gateway-note { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 6px; background: #e0f5f5; color: #075959; font-size: 0.85rem; }
+.gateway-note.show { display: block; }
+.gateway-alt { display: inline-block; margin-top: 14px; font-size: 0.82rem; color: var(--teal); text-decoration: underline; cursor: pointer; background: none; }
+#manualUpi.hidden { display: none; }
+
 /* ── UTR INPUT ── */
 .utr-section { margin-top: 24px; }
 .utr-input-wrap { position: relative; }
@@ -707,7 +719,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
       <div class="co-card payment-section" id="paymentCard" style="margin-top:20px;">
         <div class="co-card-header">
           <div class="co-card-num" id="payStepNum">2</div>
-          <h2>Pay via UPI</h2>
+          <h2 id="payTitle">Payment</h2>
         </div>
         <div class="co-card-body">
 
@@ -717,6 +729,36 @@ button { cursor: pointer; font-family: inherit; border: none; }
             <div class="amount" id="displayAmount">₹0</div>
           </div>
 
+          <!-- Online payment: cards, UPI, net banking, wallets (shown when the backend has Razorpay keys) -->
+          <div id="gatewayPay">
+            <button class="btn-shimmer" id="gatewayPayBtn" onclick="startGatewayPayment()">
+              Pay <span id="gatewayPayAmt">₹0</span> securely
+            </button>
+            <div class="gateway-methods">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Cards · UPI · Net banking · Wallets, secured by Razorpay
+            </div>
+            <div class="gateway-note" id="gwNote"></div>
+            <div class="gateway-test" id="gwTestBadge">Test mode: no real money moves. Use Razorpay's test card or test UPI ID.</div>
+
+            <div class="order-loader" id="gwLoader">
+              <div class="spinner"></div>
+              <div class="loader-text" id="gwLoaderText">Starting secure payment…</div>
+              <div class="loader-subtext" id="gwLoaderSub">Server is waking up. This can take up to 30 seconds on the first try.</div>
+            </div>
+
+            <div class="order-error" id="gwError">
+              <p id="gwErrorMsg">Something went wrong. Please try again.</p>
+              <div class="order-error-actions">
+                <button class="btn-outline" onclick="startGatewayPayment()">Try again</button>
+                <a class="order-error-wa" id="gwErrorWa" href="#" target="_blank" rel="noopener">Get help on WhatsApp</a>
+              </div>
+              <button class="gateway-alt" id="gwManualLink" onclick="showManualUpi(true)">Pay by UPI QR code instead</button>
+            </div>
+          </div>
+
+          <!-- Manual UPI: QR + UTR (fallback, and the default until online payment is switched on) -->
+          <div id="manualUpi" class="hidden">
           <!-- QR Code -->
           <div class="qr-container">
             <div class="qr-wrap">
@@ -803,6 +845,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
               Confirm Payment &amp; Place Order
             </button>
           </div>
+          </div><!-- /manualUpi -->
 
         </div>
       </div>
@@ -854,7 +897,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
       </svg>
     </div>
     <h1 class="success-title">Order Placed! 🎉</h1>
-    <p class="success-subtitle">We've received your order and are verifying your payment. This usually takes a few hours during business hours.</p>
+    <p class="success-subtitle" id="successSubtitle">We've received your order and are verifying your payment. This usually takes a few hours during business hours.</p>
 
     <div class="success-order-id" onclick="copyOrderId()">
       <div class="copy-toast" id="copyToast">Copied!</div>
@@ -889,12 +932,25 @@ button { cursor: pointer; font-family: inherit; border: none; }
 const CART_KEY = 'aark_cart';
 const BUYNOW_KEY = 'aark_buynow';
 const UPI_ID = '9980982130@ybl';
-const BACKEND_URL = 'https://aark-backend-dkn9.onrender.com/place-order';
+const API_BASE = 'https://aark-backend-dkn9.onrender.com';
+const BACKEND_URL = API_BASE + '/place-order';
+const RAZORPAY_JS = 'https://checkout.razorpay.com/v1/checkout.js';
+const WA_NUMBER = '919000107301';
 
-// Fire a background ping so Render wakes up before the user hits Place Order
-(function warmUp() {
-  try { fetch('https://aark-backend-dkn9.onrender.com/', { method: 'GET', mode: 'no-cors' }).catch(() => {}); } catch(e) {}
-}());
+// Online payment config. Fetching it also wakes Render up before the customer reaches "Pay".
+// Test keys are only offered when the page is opened with ?paytest=1, so real customers
+// never see a test-mode checkout.
+const forceTestPay = new URLSearchParams(location.search).get('paytest') === '1';
+let payConfig = null;
+const paymentConfigReady = (async () => {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const r = await fetch(API_BASE + '/payment-config', { signal: ctrl.signal });
+    if (r.ok) payConfig = (await r.json()).razorpay || null;
+  } catch (e) { payConfig = null; }
+  clearTimeout(t);
+})();
 
 // ── STATE ──
 let cart = [];
@@ -1037,6 +1093,7 @@ function renderSummary() {
   document.getElementById('summaryOrderId').textContent    = orderId;
   document.getElementById('displayAmount').textContent     = formatINR(grandTotal);
   document.getElementById('instructAmt').textContent       = formatINR(grandTotal);
+  document.getElementById('gatewayPayAmt').textContent     = formatINR(grandTotal);
 
   const container = document.getElementById('summaryItems');
   container.innerHTML = cart.map(item => `
@@ -1193,7 +1250,7 @@ function validateForm() {
 }
 
 // ── PROCEED TO PAYMENT ──
-function proceedToPayment() {
+async function proceedToPayment() {
   if (!validateForm()) {
     const firstErr = document.querySelector('.form-group input.error, .form-group select.error');
     if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1211,14 +1268,182 @@ function proceedToPayment() {
   const payCard = document.getElementById('paymentCard');
   payCard.classList.add('visible');
   payCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-  // Generate QR once
-  if (!qrGenerated) {
-    generateQR();
-    qrGenerated = true;
-  }
-
   buildPaymentHelpWa();
+
+  if (payConfig === null) {
+    // Config still loading (server waking up): wait, showing the gateway spinner meanwhile
+    document.getElementById('gatewayPay').classList.add('visible');
+    showGwLoader('Loading payment options…', true);
+    await paymentConfigReady;
+    hideGwLoader();
+  }
+  if (gatewayAvailable()) showGatewayPay(); else showManualUpi(false);
+}
+
+// ── ONLINE PAYMENT (Razorpay) ──
+function gatewayAvailable() {
+  // Sale coupons are priced only in the browser, so coupon orders use manual UPI
+  return !!(payConfig && payConfig.enabled && payConfig.key_id &&
+            (payConfig.mode === 'live' || forceTestPay) && !appliedCoupon);
+}
+
+function showGatewayPay() {
+  document.getElementById('payTitle').textContent = 'Pay securely';
+  document.getElementById('gatewayPay').classList.add('visible');
+  document.getElementById('manualUpi').classList.add('hidden');
+  document.getElementById('gwTestBadge').classList.toggle('show', payConfig && payConfig.mode === 'test');
+}
+
+function showManualUpi(fromGatewayError) {
+  document.getElementById('payTitle').textContent = 'Pay via UPI';
+  document.getElementById('manualUpi').classList.remove('hidden');
+  if (!fromGatewayError) document.getElementById('gatewayPay').classList.remove('visible');
+  else document.getElementById('gwError').classList.remove('show');
+  if (!qrGenerated) { generateQR(); qrGenerated = true; }
+  if (fromGatewayError) document.getElementById('manualUpi').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showGwLoader(text, slow) {
+  document.getElementById('gwLoaderText').textContent = text;
+  document.getElementById('gwLoaderSub').classList.toggle('visible', !!slow);
+  document.getElementById('gwLoader').classList.add('show');
+  document.getElementById('gatewayPayBtn').disabled = true;
+}
+function hideGwLoader() {
+  document.getElementById('gwLoader').classList.remove('show');
+  document.getElementById('gwLoaderSub').classList.remove('visible');
+  document.getElementById('gatewayPayBtn').disabled = false;
+}
+function showGwError(msg, paymentId) {
+  hideGwLoader();
+  document.getElementById('gwErrorMsg').textContent = msg;
+  const ref = paymentId ? `\nPayment ID: ${paymentId}` : '';
+  const text = `Hi AARK! I had a problem paying online.\n\nOrder ID: ${orderId}${ref}\nTotal: ₹${grandTotal}\nItems: ${cart.map(i => `${i.sku} x${i.qty} (${i.selectedSize})`).join(', ')}`;
+  document.getElementById('gwErrorWa').href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+  // Once money may have moved, don't offer a second way to pay
+  document.getElementById('gwManualLink').style.display = paymentId ? 'none' : '';
+  document.getElementById('gwError').classList.add('show');
+}
+
+function loadRazorpayScript() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = RAZORPAY_JS;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Could not load the payment window. Check your connection and try again.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function postJSON(path, body, timeoutMs) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(API_BASE + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: ctrl.signal,
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    return { res, data };
+  } finally { clearTimeout(t); }
+}
+
+function collectCustomer() {
+  const addr = ['fieldAddr1', 'fieldAddr2', 'fieldCity', 'fieldState', 'fieldPin']
+    .map(id => (document.getElementById(id).value || '').trim()).filter(Boolean).join(', ');
+  return {
+    name:    document.getElementById('fieldName').value.trim(),
+    email:   document.getElementById('fieldEmail').value.trim(),
+    phone:   document.getElementById('fieldPhone').value.trim(),
+    address: addr,
+  };
+}
+
+let gwBusy = false;
+async function startGatewayPayment() {
+  if (gwBusy) return;
+  gwBusy = true;
+  document.getElementById('gwError').classList.remove('show');
+  document.getElementById('gwNote').classList.remove('show');
+  showGwLoader('Starting secure payment…', false);
+  const slowTimer = setTimeout(() => showGwLoader('Still connecting…', true), 6000);
+  const customer = collectCustomer();
+
+  try {
+    await loadRazorpayScript();
+    const { res, data } = await postJSON('/create-order', {
+      customer,
+      cart_items: cart.map(i => ({ sku: i.sku, size: i.selectedSize, qty: i.qty })),
+    }, 45000);
+    clearTimeout(slowTimer);
+    if (!res.ok) throw new Error(data.error || 'Could not start the payment.');
+
+    orderId = data.order_id;
+    document.getElementById('summaryOrderId').textContent = orderId;
+    if (data.total !== grandTotal) {
+      // The server's catalog price wins; tell the customer before they pay
+      grandTotal = data.total;
+      document.getElementById('summaryTotal').textContent = formatINR(grandTotal);
+      document.getElementById('displayAmount').textContent = formatINR(grandTotal);
+      document.getElementById('gatewayPayAmt').textContent = formatINR(grandTotal);
+      const note = document.getElementById('gwNote');
+      note.textContent = `Prices were updated since you added these items. Your total is now ${formatINR(grandTotal)}.`;
+      note.classList.add('show');
+    }
+    openRazorpay(data, customer);
+  } catch (err) {
+    clearTimeout(slowTimer);
+    gwBusy = false;
+    console.error('Payment start error:', err);
+    showGwError(err.name === 'AbortError'
+      ? 'The server took too long to respond (it may be waking up). Please try again.'
+      : err.message);
+  }
+}
+
+function openRazorpay(order, customer) {
+  const rz = new Razorpay({
+    key: order.key_id,
+    amount: order.amount,
+    currency: 'INR',
+    order_id: order.razorpay_order_id,
+    name: 'AARK',
+    description: `Order ${order.order_id}`,
+    image: location.origin + '/assets/img/icons/favicon-192.png',
+    prefill: { name: customer.name, email: customer.email, contact: '+91' + customer.phone.replace(/\D/g, '').slice(-10) },
+    notes: { aark_order: order.order_id },
+    theme: { color: '#008080' },
+    retry: { enabled: true },
+    modal: {
+      confirm_close: true,
+      ondismiss: () => { gwBusy = false; hideGwLoader(); },
+    },
+    handler: (resp) => verifyGatewayPayment(resp, order, customer),
+  });
+  // Razorpay shows its own retry screen on failure; just log it
+  rz.on('payment.failed', (r) => console.warn('Payment failed:', r && r.error && r.error.description));
+  showGwLoader('Complete the payment in the Razorpay window…', false);
+  rz.open();
+}
+
+async function verifyGatewayPayment(resp, order, customer) {
+  showGwLoader('Confirming your payment…', false);
+  const success = { order_id: order.order_id, customer_email: customer.email,
+                    payment_ref: resp.razorpay_payment_id, paidOnline: true, testMode: order.mode === 'test' };
+  try {
+    const { res, data } = await postJSON('/verify-payment', resp, 30000);
+    if (res.ok && data.success) { showSuccess(success); return; }
+    if (res.status === 502) { showSuccess({ ...success, pendingConfirmation: true }); return; }
+    gwBusy = false;
+    showGwError('We could not verify this payment. If money was taken, message us on WhatsApp with your payment ID and we will sort it out right away.',
+                resp.razorpay_payment_id);
+  } catch (err) {
+    // Razorpay only calls the handler after a successful payment. The webhook will
+    // complete the order, so show success with a note that the email may take a moment.
+    showSuccess({ ...success, pendingConfirmation: true });
+  }
 }
 
 // ── PAYMENT HELP (WhatsApp) ──
@@ -1363,7 +1588,8 @@ async function placeOrder() {
 
     const data = await res.json();
     if (res.ok && data.success) {
-      showSuccess(payload);
+      showSuccess({ order_id: payload.order_id, customer_email: payload.customer_email,
+                    payment_ref: payload.utr_number, paidOnline: false });
     } else {
       throw new Error(data.error || 'Server returned an error');
     }
@@ -1401,8 +1627,8 @@ function retryOrder() {
 
 // ── SUCCESS ──
 function showSuccess(payload) {
-  // Permanently deduct ordered quantities so the storefront reflects them
-  try {
+  // Permanently deduct ordered quantities so the storefront reflects them (not for test payments)
+  if (!payload.testMode) try {
     const raw = localStorage.getItem('aark_confirmed_deductions');
     const d = raw ? JSON.parse(raw) : {};
     cart.forEach(item => {
@@ -1420,8 +1646,14 @@ function showSuccess(payload) {
   screen.classList.add('show');
   document.getElementById('successOrderId').textContent = payload.order_id;
   document.getElementById('successEmail').textContent = payload.customer_email;
+  const refLabel = payload.paidOnline ? 'Payment ID' : 'UTR';
   document.getElementById('successWaBtn').href =
-    `https://wa.me/919000107301?text=Hi+AARK,+my+Order+ID+is+${payload.order_id}+and+UTR+is+${payload.utr_number}`;
+    `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Hi AARK, my Order ID is ${payload.order_id} and ${refLabel} is ${payload.payment_ref}`)}`;
+  if (payload.paidOnline) {
+    document.getElementById('successSubtitle').textContent = payload.pendingConfirmation
+      ? 'Your payment went through. Your confirmation email may take a few minutes to arrive.'
+      : 'Your payment is confirmed. We will dispatch your order within 3–5 business days.';
+  }
 
   // Confetti
   setTimeout(() => {
