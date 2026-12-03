@@ -232,16 +232,19 @@ function addProduct(sku, { inquiry }) {
   if (skip.has(sku)) return;
   const imgs = imagesFor(sku);
   if (!imgs.length) { warnings.push(`${sku}: no photo in ${IMG_DIR}/ — left off the site`); return; }
+  // Prices come from the inventory sheet only (adults: the Price column; kids: the
+  // Price (1-6 y) / Price (7-14 y) columns). The price list supplies the product name
+  // and fabric, never a price, so the two can never disagree on what a piece costs.
   const row = sheet[sku]; const pl = priceList[sku];
   const isKid = row ? (row.tab === 'girls' || row.tab === 'boy') : /^(K|BK)/.test(sku);
   let price = null; let priceBySize = null;
   let sizes = ADULT_ALL.filter((s) => ADULT.includes(s) || (row?.stock[s] || 0) > 0);
   if (!isKid) {
     if (row?.tab === 'men' || sku.startsWith('MK')) sizes = sizes.filter((s) => s !== 'XS' || (row?.stock.XS || 0) > 0); // men's chart starts at S
-    price = roundPrice(row?.price ?? pl?.adult ?? NaN);
+    price = roundPrice(row?.price ?? NaN);
     if (!Number.isFinite(price)) price = null;
-  } else if (row?.bands?.length || pl?.bands?.length) {
-    const bands = [...(row?.bands?.length ? row.bands : pl.bands)].sort((a, b) => a.lo - b.lo);
+  } else if (row?.bands?.length) {
+    const bands = [...row.bands].sort((a, b) => a.lo - b.lo);
     const colSizes = row ? row.sizes : (sku.startsWith('BK') ? ['1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr'] : ['Newborn', '1-2yr', '3-4yr', '5-6yr', '7-8yr', '9-10yr', '11-12yr', '13-14yr']);
     const bandFor = (s) => { const a = ageStart(s); return bands.find((b) => a >= (b.lo === 1 ? 0 : b.lo) && a < b.hi) || null; };
     sizes = colSizes.filter((s) => {

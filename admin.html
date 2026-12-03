@@ -147,6 +147,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="assets/js/config.js"></script>
 <script>
 'use strict';
 
@@ -155,27 +156,13 @@ const params  = new URLSearchParams(location.search);
 const BACKEND = (params.get('backend') || 'https://aark-backend-dkn9.onrender.com').replace(/\/$/, '');
 
 // Friendly labels for the 2-letter series prefix
-const SERIES_NAMES = {
-  SC: 'The Riju Series (Straight Cut Kurtis)',
-  ST: 'The Alpa Series (Fusion Tops)',
-  F0: 'The Ananta Series (Frocks)',
-  KS: 'The Aira Series (Kids Skirt & Top)',
-  KF: 'The Kids Frock Series (Kids Frocks)',
-  AK: 'The Anarkali Series (Anarkali)',
-  AL: 'The A-Line Series (A-Line Dress)',
-  JS: 'The Jumpsuit Series (Jumpsuit)',
-  LT: 'The Long Top Series (Long Top)',
-  SF: 'The Ananta Series (Frocks)',
-  SH: 'The Shrug Series (Shrug)',
-  LF: 'The Long Frock Series (Long Frocks)',
-  CS: 'The Co-ord Set Series (Co-ord Sets)',
-  LS: 'The Skirt Series (Long Skirts)',
-  SS: 'The Skirt Series (Skirts)',
-  WM: 'The Mini Kurti Series (Mini Kurti)',
-  MK: "The Men's Kurta Series (Men's Kurtas)",
-  KC: 'The Kids Co-ord Series (Kids Co-ord Sets)',
-  BK: 'The Boys Kurta Series (Boys Kurtas)',
-};
+// Series labels come from the storefront's SERIES_META (assets/js/config.js), which the
+// catalog sync keeps in step with the Series column of the inventory sheet.
+const SERIES_NAMES = Object.fromEntries(
+  Object.entries(typeof SERIES_META === 'object' ? SERIES_META : {})
+    .map(([pre, m]) => [pre, `${m.series} (${m.categoryLabel})`])
+);
+
 
 const STORAGE_KEY = 'aark_admin_pw';
 

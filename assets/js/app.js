@@ -1820,18 +1820,39 @@ window.addEventListener('popstate', function(e) {
 // SERIES CAROUSEL
 // ══════════════════════════════════════════
 // Homepage "Our Collections" carousel + marquee. Edit this list to change what's featured.
+// `name` is only a fallback: the label shown is the series name the inventory sheet
+// gives that category, so renaming a series in the sheet renames it here too.
 const HOME_COLLECTIONS = [
-  { name: 'The Co-ord Set Series', filter: 'co-ord-sets',        img: 'assets/img/products/CS012_1.jpg', isNew: true },
-  { name: 'The Long Frock Series', filter: 'long-frocks',        img: 'assets/img/products/LF001_1.jpg', isNew: true },
-  { name: 'The Riju Series',       filter: 'straight-cut-kurtis', img: 'assets/img/products/SC001_1.jpg' },
-  { name: 'The Anarkali Series',   filter: 'anarkali',           img: 'assets/img/products/AK003_1.jpg' },
-  { name: 'The Ananta Series',     filter: 'frocks',             img: 'assets/img/products/F0005_1.jpg' },
-  { name: 'The A-Line Series',     filter: 'a-line',             img: 'assets/img/products/AL010_1.jpg' },
-  { name: 'The Alpa Series',       filter: 'fusion-tops',        img: 'assets/img/products/ST011_1.jpg' },
-  { name: "Men's Kurtas",          filter: 'men',                img: 'assets/img/products/MK003_1.jpg', isNew: true },
-  { name: 'Kids Frocks',           filter: 'kids-frocks',        img: 'assets/img/products/KF004_1.jpg', isNew: true },
-  { name: 'The Aira Series',       filter: 'kids-skirt-top',     img: 'assets/img/products/KST013_1.jpg' },
+  { name: 'Co-ord Sets',     filter: 'co-ord-sets',         img: 'assets/img/products/CS012_1.jpg', isNew: true },
+  { name: 'Long Frocks',     filter: 'long-frocks',         img: 'assets/img/products/LF001_1.jpg', isNew: true },
+  { name: 'Straight Cut Kurtis', filter: 'straight-cut-kurtis', img: 'assets/img/products/SC001_1.jpg' },
+  { name: 'Anarkalis',       filter: 'anarkali',            img: 'assets/img/products/AK003_1.jpg' },
+  { name: 'Frocks',          filter: 'frocks',              img: 'assets/img/products/F0005_1.jpg' },
+  { name: 'A-Line Dresses',  filter: 'a-line',              img: 'assets/img/products/AL010_1.jpg' },
+  { name: 'Fusion Tops',     filter: 'fusion-tops',         img: 'assets/img/products/ST011_1.jpg' },
+  { name: "Men's Kurtas",    filter: 'men',                 img: 'assets/img/products/MK003_1.jpg', isNew: true },
+  { name: 'Kids Frocks',     filter: 'kids-frocks',         img: 'assets/img/products/KF004_1.jpg', isNew: true },
+  { name: 'Kids Skirt & Top', filter: 'kids-skirt-top',     img: 'assets/img/products/KST013_1.jpg' },
 ];
+
+// Label for a homepage collection: the series name from the catalog, falling back to
+// the curated name (used by "men", which is a group rather than a garment category).
+// When two entries resolve to the same series, the category keeps them apart.
+function homeCollectionLabels() {
+  const names = HOME_COLLECTIONS.map(c => {
+    const p = products.find(x => x.cat === c.filter && !x.isGroupHidden) ||
+              products.find(x => x.cat === c.filter);
+    if (p) return { series: p.series, label: p.categoryLabel, fallback: c.name };
+    // A group filter such as "men": use the series name when the whole group shares one
+    const inGroup = products.filter(x => x.group === c.filter);
+    const one = inGroup.length && inGroup.every(x => x.series === inGroup[0].series);
+    return { series: one ? inGroup[0].series : null, label: c.name, fallback: c.name };
+  });
+  const count = {};
+  names.forEach(n => { if (n.series) count[n.series] = (count[n.series] || 0) + 1; });
+  return names.map(n => !n.series ? n.fallback
+    : (count[n.series] > 1 ? `${n.series} · ${n.label}` : n.series));
+}
 
 (function() {
   let SC_TOTAL = HOME_COLLECTIONS.length;
@@ -1840,20 +1861,21 @@ const HOME_COLLECTIONS = [
   function scBuild() {
     const track = document.getElementById('scTrack');
     if (!track) return;
-    const card = (c, clone) => `
+    const labels = homeCollectionLabels();
+    const card = (c, i, clone) => `
           <div class="sc-card${clone ? ' sc-clone' : ''}" data-href="#shop-${c.filter}" onclick="showShopWithFilter('${c.filter}')">
-            <div class="sc-img-wrap"><img src="${c.img}" alt="${escapeHtml(c.name)}" loading="lazy">${c.isNew ? '<span class="badge badge-new sc-new">New</span>' : ''}</div>
-            <div class="sc-label">${escapeHtml(c.name)}</div>
+            <div class="sc-img-wrap"><img src="${c.img}" alt="${escapeHtml(labels[i])}" loading="lazy">${c.isNew ? '<span class="badge badge-new sc-new">New</span>' : ''}</div>
+            <div class="sc-label">${escapeHtml(labels[i])}</div>
           </div>`;
     // real cards + clones of the first SC_VISIBLE for a seamless loop
-    track.innerHTML = HOME_COLLECTIONS.map(c => card(c, false)).join('') +
-                      HOME_COLLECTIONS.slice(0, SC_VISIBLE).map(c => card(c, true)).join('');
+    track.innerHTML = HOME_COLLECTIONS.map((c, i) => card(c, i, false)).join('') +
+                      HOME_COLLECTIONS.slice(0, SC_VISIBLE).map((c, i) => card(c, i, true)).join('');
     const dots = document.getElementById('scDots');
     if (dots) dots.innerHTML = HOME_COLLECTIONS.map((_, i) =>
       `<button class="sc-dot${i === 0 ? ' active' : ''}" onclick="scGoTo(${i})" aria-label="Show collection ${i + 1}"></button>`).join('');
     const mq = document.getElementById('homeMarquee');
     if (mq) {
-      const items = HOME_COLLECTIONS.map(c => c.name)
+      const items = labels
         .map(n => `<div class="marquee-item"><span class="marquee-dot">✦</span> ${escapeHtml(n)}</div>`).join('');
       mq.innerHTML = items + items; // doubled for the seamless scroll
     }
