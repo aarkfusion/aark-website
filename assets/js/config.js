@@ -166,7 +166,7 @@ const SERIES_META = {
     fitNote: 'Soft, twirl-friendly frock in breathable fabric — easy for little ones to wear.',
   },
   KT: {
-    series: 'The Lasya Series',
+    series: 'The Kusuma Series',
     cat: 'kids-tops',
     categoryLabel: 'Kids Tops',
     productLabel: 'Top',
