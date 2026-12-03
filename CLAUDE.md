@@ -48,7 +48,7 @@ npm run policies            # regenerate the policy pages from backend/business.
 `scripts/sync-catalog.mjs` reads:
 - `data/inventory-{women,men,girls,boy}.csv` — tabs of the "website inventory" Google Sheet (stock per size; adult price in a `Price` column, kids prices in `Price (1-6 y)` / `Price (7-14 y)` columns)
 - `data/price-list.csv` — the "Price list" Google Sheet (SKU ranges → product name and fabric; its prices are not used)
-- `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), price rounding (`nearest-70`: ₹1,100 → ₹1,070)
+- `data/catalog-config.json` — renamed-SKU aliases, inquiry-only SKUs (photo but no stock), `seriesOverrides`, price rounding (`nearest-70`: ₹1,100 → ₹1,070)
 - `data/catalog-added.json` — first-seen date per SKU (drives the New badge and Newest First); new SKUs get today's date
 - `data/sales-log.json` — every order (appended by the backend); `data/last-sync.json` — when the catalog was last synced
 - `assets/img/products/` — photos
@@ -58,6 +58,8 @@ and writes `assets/js/catalog.generated.js` (`CATALOG_FILES`, `PRODUCT_IMAGES`, 
 **Prices come from the inventory sheet only** — adults from its `Price` column, kids from `Price (1-6 y)` / `Price (7-14 y)`. `data/price-list.csv` supplies product names and fabric, never a price, so the two sheets can't disagree on what a piece costs. A SKU on the sheet with no price shows "Price on request" (and the sync warns); an inquiry-only SKU (photo but no sheet row) carries no price at all — it is published as `SKU_na` and shows "Request for Inquiry".
 
 **Series names** come from the sheet's `Series` column → `CATALOG_SERIES` → `buildProduct`, with `SERIES_META[prefix].series` as the fallback for pieces with no sheet row. The homepage carousel and marquee (`homeCollectionLabels`), the collection cards and `admin.html` all derive their labels from this, so renaming a series in the sheet renames it everywhere; `HOME_COLLECTIONS[].name` is only a fallback. Two entries that resolve to the same series get the category appended ("The Ananta Series · Long Frocks").
+
+The sheet's `Series (English)` column → `CATALOG_SERIES_EN` is shown **only on the shop-view category chips**, as "Riju Series (Straight cut kurti)"; chips that would read the same get the garment type appended. It is deliberately absent from the homepage, collection tiles and product pages. `data/catalog-config.json` → `seriesOverrides` (keyed by SKU or 2-letter prefix) overrides both names when the sheet hasn't caught up — the sync reports every override it applies, so remove the entry once the sheet is fixed.
 
 **Website sales vs. the sheet:** for every sale logged since the last sync (`data/last-sync.json`), the sync compares that SKU/size in the new sheet with the previous export (git HEAD). Unchanged cell → the sheet wasn't updated for the sale → it's subtracted (and reported). Edited cell → the sheet wins. Every SKU on the sheet is sellable (0 stock = sold out); SKUs with a photo but not on the sheet become "Request for Inquiry" automatically. XXXL appears on a product only when it has stock.
 

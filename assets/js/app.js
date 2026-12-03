@@ -208,6 +208,7 @@ function buildProduct(file, index) {
   // Series name: the inventory sheet's Series column wins; SERIES_META covers
   // pieces with no sheet row (inquiry-only items).
   const series = CATALOG_SERIES[sku] || meta.series;
+  const seriesEn = CATALOG_SERIES_EN[sku] || null;   // plain-English name, for the shop chips
   // Customer-facing name: curated pattern name > price-list name > series name
   const title = PRODUCT_STYLE_NAMES[sku] || CATALOG_TITLES[sku] || `${series.replace(/^The /, '')} ${meta.productLabel}`;
 
@@ -219,6 +220,7 @@ function buildProduct(file, index) {
     cat: meta.cat,
     categoryLabel: meta.categoryLabel,
     series,
+    seriesEn,
     name: title,
     title,
     price,
@@ -1992,10 +1994,11 @@ function buildCollections() {
                 products.find(p => p.prefix === prefix);
     // Series name follows the products (i.e. the sheet), not just the static meta
     const seriesName = (rep && rep.series) || m.series;
+    const seriesEn = (products.find(p => p.prefix === prefix && p.seriesEn) || {}).seriesEn || null;
     const image = (home && home.img) || cm.image || (rep ? rep.image : '');
     if (!image) return null; // no products/image yet — skip rather than render a broken card
     return {
-      prefix, name: seriesName, label: m.categoryLabel, group, category: m.cat,
+      prefix, name: seriesName, english: seriesEn, label: m.categoryLabel, group, category: m.cat,
       sub: `${GROUP_LABEL[group] || 'Women'} · ${m.categoryLabel}`,
       image,
       searchTerm: seriesName.replace(/^The\s+/, '').replace(/\s+Series$/, ''),
@@ -2053,9 +2056,18 @@ function renderCategoryFilterChips() {
   if (!box) return;
   const colls = buildCollections().filter(c => c.category);
   const group = activeFilters.group || (colls.find(c => c.category === activeFilters.category) || {}).group || null;
-  box.innerHTML = colls.filter(c => !group || c.group === group).map(c =>
-    `<div class="filter-chip" data-filter-type="category" data-filter-value="${c.category}" title="${escapeHtml(c.name)}" onclick="toggleFilter(this,'category','${c.category}')">${c.label}</div>`
-  ).join('');
+  // Inside a shop view the chip reads "Riju Series (Straight cut kurti)" — the series
+  // name plus the sheet's plain-English name. Without an English name it stays the
+  // garment type, so a piece with no sheet row never shows an empty bracket.
+  const shown = colls.filter(c => !group || c.group === group);
+  const labels = shown.map(c => c.english ? `${c.name.replace(/^The\s+/, '')} (${c.english})` : c.label);
+  // Two categories can share a series and an English name (frocks and long frocks are
+  // both "Ananta / Frock"), so keep them apart by the garment type.
+  const dupes = labels.filter((l, i) => labels.indexOf(l) !== i);
+  box.innerHTML = shown.map((c, i) => {
+    const label = dupes.includes(labels[i]) ? `${labels[i]} · ${c.label}` : labels[i];
+    return `<div class="filter-chip" data-filter-type="category" data-filter-value="${c.category}" title="${escapeHtml(label)}" onclick="toggleFilter(this,'category','${c.category}')">${escapeHtml(label)}</div>`;
+  }).join('');
 }
 
 function renderCollections() {

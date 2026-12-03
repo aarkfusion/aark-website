@@ -13,11 +13,60 @@
     "ALC001": "AL001"
   },
   "inquirySkus": [
-    "SC004", "SC005", "SC009", "ST008", "ST029", "ST030", "AL002", "AL017",
-    "F001", "F008", "F009", "F032", "F035", "F036", "F037", "F038", "F041", "F042", "F046", "F047",
-    "LF004", "LF005", "LF006", "LF007", "LS004", "SF011", "SS004",
-    "CS015", "CS016", "CS017", "CS020", "CS021", "CS022", "CS023", "CS024",
-    "KF013", "KST015", "KJS001", "KCS003", "KCS004", "KCS005", "KCS006", "KCS007", "KCS008", "KCS009"
+    "SC004",
+    "SC005",
+    "SC009",
+    "ST008",
+    "ST029",
+    "ST030",
+    "AL002",
+    "AL017",
+    "F001",
+    "F008",
+    "F009",
+    "F032",
+    "F035",
+    "F036",
+    "F037",
+    "F038",
+    "F041",
+    "F042",
+    "F046",
+    "F047",
+    "LF004",
+    "LF005",
+    "LF006",
+    "LF007",
+    "LS004",
+    "SF011",
+    "SS004",
+    "CS015",
+    "CS016",
+    "CS017",
+    "CS020",
+    "CS021",
+    "CS022",
+    "CS023",
+    "CS024",
+    "KF013",
+    "KST015",
+    "KJS001",
+    "KCS003",
+    "KCS004",
+    "KCS005",
+    "KCS006",
+    "KCS007",
+    "KCS008",
+    "KCS009"
   ],
-  "skipSkus": ["FS001"]
+  "skipSkus": [
+    "FS001"
+  ],
+  "seriesOverrides": {
+    "_note": "Series name / English name to use instead of the inventory sheet's. Remove an entry once the sheet itself is corrected; the sync reports every override it applies.",
+    "KT": {
+      "series": "Kusuma",
+      "english": "Kids top"
+    }
+  }
 }
