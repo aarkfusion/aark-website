@@ -540,7 +540,7 @@ function buildProductCard(p) {
 
   const inquiryHref = buildWhatsAppHref(`Hi AARK! I'd like to enquire about ${p.name} (${p.sku}). Is it available to order?\n\nView it here: https://aarkfusion.com/#product-${p.sku}`);
   const priceHTML = isSoldOut
-    ? `<div class="card-inquiry"><a href="${inquiryHref}" target="_blank" onclick="event.stopPropagation()">${WA_ICON}Send a WhatsApp message</a></div>`
+    ? `<div class="card-inquiry"><a href="${inquiryHref}" target="_blank" onclick="event.stopPropagation()">${WA_ICON}Reach out for details via WhatsApp</a></div>`
     : `<div class="card-price">${getProductPriceLabel(p)}</div>`;
 
   const cartButtonHTML = cartEnabled && !isSoldOut
@@ -841,7 +841,7 @@ function openProduct(id, addToHistory = true) {
   const ctaRowHTML = detailInquiry ? `
       <p id="sizeHint" style="font-size:0.78rem;color:var(--gold);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;font-weight:600;">Request for Inquiry</p>
       <div class="cta-row">
-        <a class="btn btn-teal btn-lg" style="flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;" href="${buildWhatsAppHref(`Hi AARK! I'd like to enquire about ${p.name} (${p.sku}). Is it available to order?\n\nView it here: https://aarkfusion.com/#product-${p.sku}`)}" target="_blank">${WA_ICON}Send a WhatsApp message</a>
+        <a class="btn btn-teal btn-lg" style="flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;" href="${buildWhatsAppHref(`Hi AARK! I'd like to enquire about ${p.name} (${p.sku}). Is it available to order?\n\nView it here: https://aarkfusion.com/#product-${p.sku}`)}" target="_blank">${WA_ICON}Reach out for details via WhatsApp</a>
         <button id="detailWishlistBtn" class="product-action-btn wishlist${inWishlist ? ' active' : ''}" onclick="toggleWishlistFromDetail()" title="Add to Wishlist" style="width:48px;height:48px;flex-shrink:0;border-radius:var(--radius);">${getHeartIconMarkup()}</button>
       </div>
   ` : cartEnabled ? `

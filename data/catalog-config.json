@@ -61,12 +61,5 @@
   ],
   "skipSkus": [
     "FS001"
-  ],
-  "seriesOverrides": {
-    "_note": "Series name / English name to use instead of the inventory sheet's. Remove an entry once the sheet itself is corrected; the sync reports every override it applies.",
-    "KT": {
-      "series": "Kusuma",
-      "english": "Kids top"
-    }
-  }
+  ]
 }
