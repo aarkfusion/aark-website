@@ -55,7 +55,9 @@ const sheet = {}; // sku → { tab, stock: {size: qty}, sizes: [...], price }
 for (const tab of ['women', 'men', 'girls', 'boy']) {
   const rows = parseCsv(rd(`data/inventory-${tab}.csv`));
   const header = rows[0];
-  const sizeCols = header.slice(1).filter((h) => !/^(total|price)/i.test(h));
+  const sizeCols = header.map((h, i) => ({ h, i }))
+    .filter(({ h, i }) => i > 0 && !/^(total|price|series)/i.test(h));
+  const seriesIdx = header.findIndex((h) => /^series$/i.test(h));
   const priceIdx = header.findIndex((h) => /^price$/i.test(h));
   // Kids tabs price per age band in their own columns: "Price (1-6 y)", "Price (7-14 y)"
   const bandCols = header.map((h, i) => ({ h, i })).filter(({ h }) => /^price/i.test(h) && /\d+\s*-\s*\d+/.test(h))
@@ -64,11 +66,12 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
     const sku = r[0].toUpperCase();
     if (!sku) continue;
     const stock = {};
-    sizeCols.forEach((h, i) => { stock[normSize(h)] = parseInt(r[i + 1] || '0', 10) || 0; });
+    sizeCols.forEach(({ h, i }) => { stock[normSize(h)] = parseInt(r[i] || '0', 10) || 0; });
     const price = priceIdx > 0 ? parseInt(r[priceIdx] || '', 10) : NaN;
     const bands = bandCols.map(({ lo, hi, i }) => ({ lo, hi, price: parseInt(r[i] || '', 10) }))
       .filter((b) => Number.isFinite(b.price));
-    sheet[sku] = { tab, stock, sizes: sizeCols.map(normSize), price: Number.isFinite(price) ? price : null, bands };
+    const series = seriesIdx >= 0 ? (r[seriesIdx] || '').trim() : '';
+    sheet[sku] = { tab, stock, sizes: sizeCols.map(({ h }) => normSize(h)), price: Number.isFinite(price) ? price : null, bands, series };
   }
 }
 
@@ -87,9 +90,10 @@ for (const tab of ['women', 'men', 'girls', 'boy']) {
   let text = '';
   try { text = execSync(`git show HEAD:data/inventory-${tab}.csv`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { continue; }
   const rows = parseCsv(text); const header = rows[0] || [];
-  const cols = header.slice(1).filter((h) => !/^(total|price)/i.test(h));
+  const cols = header.map((h, i) => ({ h, i }))
+    .filter(({ h, i }) => i > 0 && !/^(total|price|series)/i.test(h));
   for (const r of rows.slice(1)) {
-    prevSheet[r[0].toUpperCase()] = Object.fromEntries(cols.map((h, i) => [normSize(h), parseInt(r[i + 1] || '0', 10) || 0]));
+    prevSheet[r[0].toUpperCase()] = Object.fromEntries(cols.map(({ h, i }) => [normSize(h), parseInt(r[i] || '0', 10) || 0]));
   }
 }
 const salesSinceSync = {}; // sku → size → qty
@@ -258,7 +262,11 @@ function addProduct(sku, { inquiry }) {
   // price: the card and detail page show "Request for Inquiry" instead of a buyable price.
   if (inquiry) { price = null; priceBySize = null; }
   if (!inquiry && price == null) warnings.push(`${sku}: in stock but no price — shown as "Price on request"`);
-  products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry });
+  // Series name from the sheet's Series column, shown as "The <name> Series"
+  const seriesRaw = (row?.series || '').trim();
+  const series = !seriesRaw ? null
+    : (/^the\s/i.test(seriesRaw) || /\sseries$/i.test(seriesRaw)) ? seriesRaw : `The ${seriesRaw} Series`;
+  products.push({ sku, price, sizes, priceBySize, images: imgs, fabric: fabricOf(pl?.name), title: cleanTitle(pl?.name), inquiry, series });
   if (!inquiry && row) {
     inventory[sku] = Object.fromEntries(sizes.map((s) => {
       const sheetQty = row.stock[s] || 0;
@@ -344,6 +352,12 @@ const block = [
   ...products.filter((p) => p.title).map((p) => `  ${p.sku}: ${JSON.stringify(p.title)},`),
   '};',
   '',
+  '// Series name per SKU, from the Series column of the inventory sheet',
+  '// (falls back to SERIES_META[prefix].series for pieces with no sheet row)',
+  'const CATALOG_SERIES = {',
+  ...products.filter((p) => p.series).map((p) => `  ${p.sku}: '${p.series}',`),
+  '};',
+  '',
   '// First date each product appeared on the site (drives the New badge + Newest First sort)',
   'const CATALOG_ADDED_ON = {',
   ...products.map((p) => `  ${p.sku}: '${addedOn[p.sku]}',`),
@@ -357,6 +371,14 @@ const block = [
 const sortSizesKey = (s) => (ADULT_ALL.includes(s) ? ADULT_ALL.indexOf(s) : 10 + ageStart(s));
 const invOut = Object.fromEntries(Object.keys(inventory).sort().map((sku) => [sku,
   Object.fromEntries(Object.entries(inventory[sku]).sort((a, b) => sortSizesKey(a[0]) - sortSizesKey(b[0])))]));
+
+const byPrefix = {};
+products.filter((p) => p.series).forEach((p) => {
+  (byPrefix[p.sku.slice(0, 2)] ||= new Set()).add(p.series);
+});
+Object.entries(byPrefix).filter(([, v]) => v.size > 1).forEach(([pre, v]) => {
+  warnings.push(`${pre}*: the sheet gives more than one series name (${[...v].join(', ')}) — collection cards use the first`);
+});
 
 const summary = {
   products: products.length,

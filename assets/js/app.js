@@ -171,6 +171,7 @@ const COLLECTION_META = {
   WM: { group: 'women' },
   MK: { group: 'men' },
   KF: { group: 'kids' },
+  KT: { group: 'kids' },
   KC: { group: 'kids' },
   KJ: { group: 'kids' },
   BK: { group: 'kids' },
@@ -204,8 +205,11 @@ function buildProduct(file, index) {
   const group = (COLLECTION_META[prefix] || {}).group || 'women';
   const fabric = CATALOG_FABRIC[sku] || meta.fabric;
   const sizes = CATALOG_SIZES[sku] || meta.sizes;
+  // Series name: the inventory sheet's Series column wins; SERIES_META covers
+  // pieces with no sheet row (inquiry-only items).
+  const series = CATALOG_SERIES[sku] || meta.series;
   // Customer-facing name: curated pattern name > price-list name > series name
-  const title = PRODUCT_STYLE_NAMES[sku] || CATALOG_TITLES[sku] || `${meta.series.replace(/^The /, '')} ${meta.productLabel}`;
+  const title = PRODUCT_STYLE_NAMES[sku] || CATALOG_TITLES[sku] || `${series.replace(/^The /, '')} ${meta.productLabel}`;
 
   return {
     id: index + 1,
@@ -214,7 +218,7 @@ function buildProduct(file, index) {
     sequence,
     cat: meta.cat,
     categoryLabel: meta.categoryLabel,
-    series: meta.series,
+    series,
     name: title,
     title,
     price,
@@ -226,7 +230,7 @@ function buildProduct(file, index) {
     sizes,
     priceBySize: CATALOG_PRICE_BY_SIZE[sku] || null,
     group,
-    tags: [meta.series, meta.categoryLabel, sku, ...(Number.isNaN(price) ? [] : [formatINR(price)]), ...(group === 'kids' ? ['Kids Safe'] : [])],
+    tags: [series, meta.categoryLabel, sku, ...(Number.isNaN(price) ? [] : [formatINR(price)]), ...(group === 'kids' ? ['Kids Safe'] : [])],
     kidSafe: group === 'kids',
     badge: NEW_SKUS.has(sku) ? 'new' : '',
     featured: FEATURED_SKUS.has(sku),
@@ -1964,13 +1968,15 @@ function buildCollections() {
     const home = HOME_COLLECTIONS.find(h => h.filter === m.cat);
     const rep = products.find(p => p.prefix === prefix && !p.isGroupHidden && !isFullySoldOut(p)) ||
                 products.find(p => p.prefix === prefix);
+    // Series name follows the products (i.e. the sheet), not just the static meta
+    const seriesName = (rep && rep.series) || m.series;
     const image = (home && home.img) || cm.image || (rep ? rep.image : '');
     if (!image) return null; // no products/image yet — skip rather than render a broken card
     return {
-      prefix, name: m.series, label: m.categoryLabel, group, category: m.cat,
+      prefix, name: seriesName, label: m.categoryLabel, group, category: m.cat,
       sub: `${GROUP_LABEL[group] || 'Women'} · ${m.categoryLabel}`,
       image,
-      searchTerm: m.series.replace(/^The\s+/, '').replace(/\s+Series$/, ''),
+      searchTerm: seriesName.replace(/^The\s+/, '').replace(/\s+Series$/, ''),
     };
   }).filter(Boolean);
   // Merge series that share a category (e.g. Short Frock → Ananta/Frocks) into one collection.

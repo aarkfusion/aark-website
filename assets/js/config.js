@@ -40,7 +40,7 @@ const SERIES_META = {
     fitNote: 'Elegant frock silhouette crafted for everyday and festive dressing.',
   },
   KS: {
-    series: 'The Aira Series',
+    series: 'The Lasya Series',
     cat: 'kids-skirt-top',
     categoryLabel: 'Kids Skirt & Top',
     productLabel: 'Skirt & Top',
@@ -49,7 +49,7 @@ const SERIES_META = {
     fitNote: 'Two-piece set with a flared skirt and matching top — breathable cotton, easy to wear.',
   },
   AK: {
-    series: 'The Anarkali Series',
+    series: 'The Nritya Series',
     cat: 'anarkali',
     categoryLabel: 'Anarkalis',
     productLabel: 'Anarkali',
@@ -58,7 +58,7 @@ const SERIES_META = {
     fitNote: 'Flowy Anarkali silhouette with a comfortable, relaxed fit.',
   },
   AL: {
-    series: 'The A-Line Series',
+    series: 'The Chhavi Series',
     cat: 'a-line',
     categoryLabel: 'A-Line Dresses',
     productLabel: 'A-Line Dress',
@@ -67,7 +67,7 @@ const SERIES_META = {
     fitNote: 'Flattering A-line silhouette that is comfortable and easy to wear.',
   },
   JS: {
-    series: 'The Jumpsuit Series',
+    series: 'The Sanyukta Series',
     cat: 'jumpsuit',
     categoryLabel: 'Jumpsuits',
     productLabel: 'Jumpsuit',
@@ -76,7 +76,7 @@ const SERIES_META = {
     fitNote: 'Comfortable and stylish one-piece jumpsuit with a relaxed fit.',
   },
   LT: {
-    series: 'The Long Top Series',
+    series: 'The Tarangini Series',
     cat: 'long-tops',
     categoryLabel: 'Long Tops',
     productLabel: 'Long Top',
@@ -94,7 +94,7 @@ const SERIES_META = {
     fitNote: 'Elegant frock silhouette crafted for everyday and festive dressing.',
   },
   SH: {
-    series: 'The Shrug Series',
+    series: 'The Aavaran Series',
     cat: 'shirt',
     categoryLabel: 'Shrugs',
     productLabel: 'Shrug',
@@ -103,7 +103,7 @@ const SERIES_META = {
     fitNote: 'Versatile open-front shrug with a relaxed and comfortable fit.',
   },
   LF: {
-    series: 'The Long Frock Series',
+    series: 'The Ananta Series',
     cat: 'long-frocks',
     categoryLabel: 'Long Frocks',
     productLabel: 'Long Frock',
@@ -112,7 +112,7 @@ const SERIES_META = {
     fitNote: 'Floor-grazing frock with a graceful flare — made for festive days.',
   },
   CS: {
-    series: 'The Co-ord Set Series',
+    series: 'The Charvi Series',
     cat: 'co-ord-sets',
     categoryLabel: 'Co-ord Sets',
     productLabel: 'Co-ord Set',
@@ -121,7 +121,7 @@ const SERIES_META = {
     fitNote: 'Matching set designed to be worn together or styled as separates.',
   },
   LS: {
-    series: 'The Skirt Series',
+    series: 'The Sakhi Series',
     cat: 'skirts',
     categoryLabel: 'Skirts',
     productLabel: 'Skirt',
@@ -130,7 +130,7 @@ const SERIES_META = {
     fitNote: 'Easy-moving skirt with a comfortable waist — pairs with tops and short kurtis.',
   },
   SS: {
-    series: 'The Skirt Series',
+    series: 'The Sakhi Series',
     cat: 'skirts',
     categoryLabel: 'Skirts',
     productLabel: 'Skirt',
@@ -139,7 +139,7 @@ const SERIES_META = {
     fitNote: 'Easy-moving skirt with a comfortable waist — pairs with tops and short kurtis.',
   },
   WM: {
-    series: 'The Mini Kurti Series',
+    series: 'The Tara Series',
     cat: 'mini-kurtis',
     categoryLabel: 'Mini Kurtis',
     productLabel: 'Mini Kurti',
@@ -148,7 +148,7 @@ const SERIES_META = {
     fitNote: 'Short kurti layered with a matching overcoat.',
   },
   MK: {
-    series: "The Men's Kurta Series",
+    series: 'The Tejas Series',
     cat: 'mens-kurtas',
     categoryLabel: "Men's Kurtas",
     productLabel: 'Kurta',
@@ -157,7 +157,7 @@ const SERIES_META = {
     fitNote: 'Classic straight kurta with a comfortable, breathable fit.',
   },
   KF: {
-    series: 'The Kids Frock Series',
+    series: 'The Lalita Series',
     cat: 'kids-frocks',
     categoryLabel: 'Kids Frocks',
     productLabel: 'Frock',
@@ -166,7 +166,7 @@ const SERIES_META = {
     fitNote: 'Soft, twirl-friendly frock in breathable fabric — easy for little ones to wear.',
   },
   KT: {
-    series: 'The Kids Tops Series',
+    series: 'The Lasya Series',
     cat: 'kids-tops',
     categoryLabel: 'Kids Tops',
     productLabel: 'Top',
@@ -175,7 +175,7 @@ const SERIES_META = {
     fitNote: 'Easy everyday top in breathable cotton — relaxed fit with room to move.',
   },
   KC: {
-    series: 'The Kids Co-ord Series',
+    series: 'The Sahaja Series',
     cat: 'kids-co-ords',
     categoryLabel: 'Kids Co-ord Sets',
     productLabel: 'Co-ord Set',
@@ -184,7 +184,7 @@ const SERIES_META = {
     fitNote: 'Top-and-pant set with an easy, play-ready fit.',
   },
   KJ: {
-    series: 'The Kids Co-ord Series',
+    series: 'The Sahaja Series',
     cat: 'kids-co-ords',
     categoryLabel: 'Kids Co-ord Sets',
     productLabel: 'Jumpsuit',
@@ -193,7 +193,7 @@ const SERIES_META = {
     fitNote: 'One-piece jumpsuit with an easy, play-ready fit.',
   },
   BK: {
-    series: 'The Boys Kurta Series',
+    series: 'The Kumara Series',
     cat: 'boys-kurtas',
     categoryLabel: 'Boys Kurtas',
     productLabel: 'Kurta',
