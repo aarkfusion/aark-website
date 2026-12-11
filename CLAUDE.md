@@ -18,7 +18,7 @@ assets/
   img/products/<SKU>_<n>.jpg              ← product photos (1 = front, then alternates, back last)
   img/site/  img/icons/                  ← hero, size guides, icons + share card
 backend/                                  ← Flask order/contact/admin API (Render, root dir = backend)
-deploy/                                   ← self-hosting kit (Lightsail): provision.sh, deploy.sh, systemd, nginx, runbook
+deploy/                                   ← self-hosting kit (Vultr): provision.sh, deploy.sh, systemd, nginx, runbook
 data/                                     ← sheet exports + catalog config + sales log (inputs to the sync)
 scripts/sync-catalog.mjs                  ← builds catalog.generated.js, inventory.json, prices.json
 tests/unit  tests/e2e  tests/backend      ← see Commands
@@ -90,14 +90,20 @@ To refresh from the Google Sheet: export the workbook (Drive → xlsx), write ea
 ## Self-hosting (`deploy/`)
 
 Razorpay's live-key allowlist takes individual IPs only, and Render egresses
-from two shared /24s, so the backend is moving to a single AWS Lightsail
-instance in Mumbai with one static IP. `deploy/README.md` is the runbook.
+from two shared /24s, so the backend is moving to a single Vultr instance in
+Mumbai with one static IPv4. `deploy/README.md` is the runbook.
 
-Lightsail rather than DigitalOcean for one reason: DigitalOcean blocks outbound
-SMTP on 25, 465 **and** 587 on every droplet, which would silence every order
-email. AWS blocks only 25, so `smtp.gmail.com:465` keeps working. `send_email`
-now reads `SMTP_HOST/PORT/USER/PASSWORD` and `MAIL_FROM`, defaulting to the
-original Gmail behaviour, so the backend is portable between hosts.
+**Outbound SMTP decides the host.** DigitalOcean blocks 25, 465 **and** 587 on
+every droplet, which would silence every order email; Vultr and AWS block only
+25, so `smtp.gmail.com:465` keeps working. `send_email` now reads
+`SMTP_HOST/PORT/USER/PASSWORD` and `MAIL_FROM`, defaulting to the original
+Gmail behaviour, so the backend is portable between hosts. `provision.sh`
+preflights the relay and warns loudly if it is unreachable.
+
+AWS Lightsail was the first choice but the new AWS account would not activate
+(services still blocked a week after upgrading to the paid plan), so Vultr it
+is. Nothing in the kit is provider-specific: it is Ubuntu, nginx, systemd and
+certbot, and runs anywhere.
 
 The systemd unit runs **one** gunicorn worker with threads, deliberately:
 Razorpay fulfilment de-duplicates through an in-process set (`_fulfilled` in

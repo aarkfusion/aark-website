@@ -105,6 +105,24 @@ systemctl enable --now unattended-upgrades >/dev/null 2>&1 || true
 systemctl enable --now fail2ban >/dev/null 2>&1 || true
 echo "Enabled."
 
+step "Checking outbound SMTP before we depend on it"
+# This is the check that rules a host in or out. DigitalOcean blocks 25, 465
+# and 587 on every droplet; Vultr and AWS block only 25. If the configured
+# relay is unreachable, order emails fail silently, so find out now.
+_smtp_host=$(grep -E '^SMTP_HOST=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+_smtp_port=$(grep -E '^SMTP_PORT=' "$ENV_FILE" 2>/dev/null | cut -d= -f2-)
+_smtp_host="${_smtp_host:-smtp.gmail.com}"
+_smtp_port="${_smtp_port:-465}"
+if timeout 8 bash -c "cat < /dev/null > /dev/tcp/$_smtp_host/$_smtp_port" 2>/dev/null; then
+    echo "OK: $_smtp_host:$_smtp_port is reachable -- order emails will send."
+else
+    echo "WARNING: cannot reach $_smtp_host:$_smtp_port from this server."
+    echo "  Outbound SMTP is almost certainly blocked by the provider."
+    echo "  Order emails WILL FAIL SILENTLY until this is fixed."
+    echo "  Fix: open a provider support ticket, or point SMTP_HOST/SMTP_PORT"
+    echo "  at a relay on port 2525 (Brevo, Resend, SMTP2GO) in $ENV_FILE."
+fi
+
 step "Starting the service"
 if grep -q '^GMAIL_ADDRESS=.\+' "$ENV_FILE"; then
     systemctl restart "$SERVICE"
