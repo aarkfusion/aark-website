@@ -23,6 +23,19 @@ GMAIL_ADDRESS = os.getenv('GMAIL_ADDRESS')
 GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD')
 OWNER_EMAIL = os.getenv('OWNER_EMAIL')
 
+# Outbound mail. Defaults reproduce the original hardcoded Gmail behaviour, so
+# leaving these unset changes nothing. They exist because some hosts block the
+# standard SMTP ports outbound (DigitalOcean blocks 25/465/587 on every droplet;
+# AWS and GCP block only 25), which would otherwise silence every order email.
+# Port 465 uses implicit TLS; any other port uses STARTTLS, which covers the
+# 587 and 2525 submission ports that transactional providers offer.
+SMTP_HOST     = os.getenv('SMTP_HOST', 'smtp.gmail.com')
+SMTP_PORT     = int(os.getenv('SMTP_PORT', '465'))
+SMTP_USER     = os.getenv('SMTP_USER') or GMAIL_ADDRESS
+SMTP_PASSWORD = os.getenv('SMTP_PASSWORD') or GMAIL_APP_PASSWORD
+MAIL_FROM     = os.getenv('MAIL_FROM') or GMAIL_ADDRESS
+SMTP_TIMEOUT  = int(os.getenv('SMTP_TIMEOUT', '30'))
+
 # Admin inventory editor — gated by ADMIN_PASSWORD. Commits inventory.json
 # to GitHub on save so GitHub Pages republishes the live site.
 ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD')
@@ -40,15 +53,27 @@ SHIPPING_FLAT    = int(os.getenv('SHIPPING_FLAT', '70'))
 SHIPPING_FREE_AT = int(os.getenv('SHIPPING_FREE_AT', '2999'))
 
 
+def _smtp_connect():
+    """Open an authenticated SMTP session against the configured relay."""
+    if SMTP_PORT == 465:
+        server = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=SMTP_TIMEOUT)
+    else:
+        server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=SMTP_TIMEOUT)
+        server.ehlo()
+        server.starttls()
+        server.ehlo()
+    server.login(SMTP_USER, SMTP_PASSWORD)
+    return server
+
+
 def send_email(to_email, subject, html_body):
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
-    msg['From'] = GMAIL_ADDRESS
+    msg['From'] = MAIL_FROM
     msg['To'] = to_email
     msg.attach(MIMEText(html_body, 'html'))
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
-        server.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
-        server.sendmail(GMAIL_ADDRESS, to_email, msg.as_string())
+    with _smtp_connect() as server:
+        server.sendmail(MAIL_FROM, to_email, msg.as_string())
 
 
 def _fetch_prices():

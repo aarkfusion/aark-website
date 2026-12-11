@@ -1,0 +1,49 @@
+[Unit]
+Description=AARK order/payment backend (Flask + gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=aark
+Group=aark
+WorkingDirectory=/opt/aark/aark-website/backend
+
+# Secrets live here and nowhere else on disk. Never in the repo.
+EnvironmentFile=/etc/aark-backend.env
+
+# The code directory is read-only (see ProtectSystem below), so stop Python
+# trying to write .pyc files into it, and keep logs unbuffered for journalctl.
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+
+# ONE worker process, several threads -- deliberate, do not raise --workers.
+# Razorpay fulfilment is de-duplicated through an in-process set
+# (_fulfilled in app.py), so /verify-payment and /razorpay-webhook must be
+# served by the same process or an order can be fulfilled twice.
+ExecStart=/opt/aark/venv/bin/gunicorn \
+    --workers 1 \
+    --threads 8 \
+    --bind 127.0.0.1:5000 \
+    --timeout 120 \
+    --graceful-timeout 30 \
+    --access-logfile - \
+    --error-logfile - \
+    app:app
+
+Restart=always
+RestartSec=5
+
+# Hardening: the process needs nothing on disk but its own code.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/aark
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

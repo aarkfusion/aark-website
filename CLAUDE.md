@@ -18,6 +18,7 @@ assets/
   img/products/<SKU>_<n>.jpg              ← product photos (1 = front, then alternates, back last)
   img/site/  img/icons/                  ← hero, size guides, icons + share card
 backend/                                  ← Flask order/contact/admin API (Render, root dir = backend)
+deploy/                                   ← self-hosting kit (Lightsail): provision.sh, deploy.sh, systemd, nginx, runbook
 data/                                     ← sheet exports + catalog config + sales log (inputs to the sync)
 scripts/sync-catalog.mjs                  ← builds catalog.generated.js, inventory.json, prices.json
 tests/unit  tests/e2e  tests/backend      ← see Commands
@@ -85,6 +86,23 @@ To refresh from the Google Sheet: export the workbook (Drive → xlsx), write ea
 - **GST in emails:** both order paths add a GST summary (`gst.summary_html`). Seller details (legal name, GSTIN, state, address) live in `backend/business.json`; the GSTIN's first two digits set the seller state.
 - `POST /contact`, `POST /admin/login`, `GET/POST /admin/inventory` (admin page).
 - Env: `GMAIL_*`, `OWNER_EMAIL`, `ADMIN_PASSWORD`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, optional `PRICES_URL`, `SHIPPING_FLAT`, `SHIPPING_FREE_AT`. Razorpay secrets live only in Render.
+
+## Self-hosting (`deploy/`)
+
+Razorpay's live-key allowlist takes individual IPs only, and Render egresses
+from two shared /24s, so the backend is moving to a single AWS Lightsail
+instance in Mumbai with one static IP. `deploy/README.md` is the runbook.
+
+Lightsail rather than DigitalOcean for one reason: DigitalOcean blocks outbound
+SMTP on 25, 465 **and** 587 on every droplet, which would silence every order
+email. AWS blocks only 25, so `smtp.gmail.com:465` keeps working. `send_email`
+now reads `SMTP_HOST/PORT/USER/PASSWORD` and `MAIL_FROM`, defaulting to the
+original Gmail behaviour, so the backend is portable between hosts.
+
+The systemd unit runs **one** gunicorn worker with threads, deliberately:
+Razorpay fulfilment de-duplicates through an in-process set (`_fulfilled` in
+`app.py`), so `/verify-payment` and `/razorpay-webhook` must be served by the
+same process or an order can be fulfilled twice. Add threads, not workers.
 
 ## Deploy
 
