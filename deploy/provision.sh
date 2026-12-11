@@ -51,6 +51,11 @@ id -u "$APP_USER" >/dev/null 2>&1 || \
     useradd --system --home-dir "$APP_ROOT" --shell /usr/sbin/nologin "$APP_USER"
 
 step "Fetching the application code"
+# The working copy is owned by $APP_USER but these scripts run as root, so git
+# refuses to touch it ("detected dubious ownership") unless it is marked safe.
+# Without this, every re-run of provision.sh and every deploy.sh fails.
+git config --global --get-all safe.directory 2>/dev/null | grep -qx "$APP_DIR" \
+    || git config --global --add safe.directory "$APP_DIR"
 if [ -d "$APP_DIR/.git" ]; then
     git -C "$APP_DIR" remote set-url origin "$REPO_URL"
     git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
