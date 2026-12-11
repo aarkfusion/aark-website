@@ -10,7 +10,7 @@
 import { chromium } from 'playwright';
 
 const BASE = 'http://localhost:8080';
-const API = 'https://aark-backend-dkn9.onrender.com';
+const API = 'https://api.aarkfusion.com';
 let passed = 0, failed = 0;
 function ok(label, cond, detail = '') {
   if (cond) { console.log(`  ✅  ${label}`); passed++; }

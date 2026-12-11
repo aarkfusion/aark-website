@@ -9,7 +9,7 @@ const WA_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fil
 const INSTAGRAM_URL = 'https://instagram.com/aark.fusion';
 const INSTAGRAM_HANDLE = '@aark.fusion';
 const PREFIX_ORDER = { SC: 0, ST: 1, F0: 2, SF: 3, LF: 4, AK: 5, AL: 6, CS: 7, LS: 8, SS: 9, SH: 10, LT: 11, JS: 12, WM: 13, MK: 14, KF: 15, KS: 16, KT: 17, KC: 18, KJ: 19, BK: 20 };
-const BACKEND_URL = 'https://aark-backend-dkn9.onrender.com';
+const BACKEND_URL = 'https://api.aarkfusion.com';
 
 const SERIES_META = {
   SC: {

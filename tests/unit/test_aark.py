@@ -343,7 +343,7 @@ try:
     with open('checkout.html') as f:
         co_html = f.read()
 
-    check("API_BASE = 'https://aark-backend-dkn9.onrender.com'" in co_html and "API_BASE + '/place-order'" in co_html,
+    check("API_BASE = 'https://api.aarkfusion.com'" in co_html and "API_BASE + '/place-order'" in co_html,
           'Backend /place-order URL is correct')
     check(all(p in co_html for p in ("'/payment-config'", "'/create-order'", "'/verify-payment'")),
           'Checkout calls the online-payment endpoints')
@@ -353,8 +353,6 @@ try:
           'Checkout writes confirmed deductions to localStorage on success')
     check('AbortController' in co_html,
           'Checkout uses AbortController for timeout')
-    check('warmUp' in co_html or 'onrender.com' in co_html,
-          'Render.com warm-up ping present in checkout')
     check('showSuccess' in co_html,
           'showSuccess() function exists')
     check('clearCart' in co_html,
@@ -601,7 +599,7 @@ if '--offline' in sys.argv:
 else:
   try:
     req = urllib.request.Request(
-        'https://aark-backend-dkn9.onrender.com/',
+        'https://api.aarkfusion.com/',
         headers={'User-Agent': 'AARK-PreDeploy-Test/1.0'}
     )
     with urllib.request.urlopen(req, timeout=35, context=_ssl_ctx) as resp:

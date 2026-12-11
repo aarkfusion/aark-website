@@ -153,7 +153,7 @@
 
 // Default backend; override with ?backend=http://localhost:5000 for local dev
 const params  = new URLSearchParams(location.search);
-const BACKEND = (params.get('backend') || 'https://aark-backend-dkn9.onrender.com').replace(/\/$/, '');
+const BACKEND = (params.get('backend') || 'https://api.aarkfusion.com').replace(/\/$/, '');
 
 // Friendly labels for the 2-letter series prefix
 // Series labels come from the storefront's SERIES_META (assets/js/config.js), which the
