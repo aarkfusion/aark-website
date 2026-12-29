@@ -12,6 +12,7 @@ import requests
 import razorpay_gateway as rzp
 import gst
 from email.mime.multipart import MIMEMultipart
+from email.utils import formataddr
 from email.mime.text import MIMEText
 from datetime import datetime
 
@@ -35,6 +36,13 @@ SMTP_USER     = os.getenv('SMTP_USER') or GMAIL_ADDRESS
 SMTP_PASSWORD = os.getenv('SMTP_PASSWORD') or GMAIL_APP_PASSWORD
 MAIL_FROM     = os.getenv('MAIL_FROM') or GMAIL_ADDRESS
 SMTP_TIMEOUT  = int(os.getenv('SMTP_TIMEOUT', '30'))
+# Display name on the From header, e.g. AARK <orders@aarkfusion.com>. Unset
+# leaves the bare address, which is what the site sent before.
+MAIL_FROM_NAME = os.getenv('MAIL_FROM_NAME', '')
+# Where replies go. Defaults to the owner, which matters once MAIL_FROM is an
+# address with no mailbox behind it (sending through a relay as
+# orders@<domain> works without one, but replies to it would bounce).
+MAIL_REPLY_TO = os.getenv('MAIL_REPLY_TO') or OWNER_EMAIL
 
 # Admin inventory editor — gated by ADMIN_PASSWORD. Commits inventory.json
 # to GitHub on save so GitHub Pages republishes the live site.
@@ -69,8 +77,10 @@ def _smtp_connect():
 def send_email(to_email, subject, html_body):
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
-    msg['From'] = MAIL_FROM
+    msg['From'] = formataddr((MAIL_FROM_NAME, MAIL_FROM)) if MAIL_FROM_NAME else MAIL_FROM
     msg['To'] = to_email
+    if MAIL_REPLY_TO:
+        msg['Reply-To'] = MAIL_REPLY_TO
     msg.attach(MIMEText(html_body, 'html'))
     with _smtp_connect() as server:
         server.sendmail(MAIL_FROM, to_email, msg.as_string())
