@@ -24,6 +24,13 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+// Canonical customer-facing copy. Defined once: these blocks appear on both the
+// standard and the grouped-variant product pages, and used to be duplicated,
+// which is how the delivery and returns wording drifted out of step with the
+// policy pages. Change it here and both pages follow.
+const DELIVERY_BLURB = 'Delivery takes 8\u201312 business days door to door anywhere in India: dispatched within 3\u20135 business days of payment, then usually 5\u20137 business days in transit. Shipping is \u20b970, free on orders of \u20b92,999 and above.';
+const RETURNS_BLURB  = 'Size exchange accepted within 7 days \u2014 item must be unworn with original tags, and return shipping for a size change is yours. If an item arrives defective we replace it; if a replacement isn\u2019t possible we refund you in full, and we arrange and pay for the return pickup. Custom-stitched items are non-returnable unless defective.';
+
 function buildProductDescription(meta, sku) {
   const descMap = {
     SC: [
@@ -907,11 +914,11 @@ function openProduct(id, addToHistory = true) {
         </div>
         <div class="accordion-item">
           <div class="accordion-header" onclick="toggleAccordion(this)"><span>Delivery & Shipping</span><span>▾</span></div>
-          <div class="accordion-body">Dispatched within 3–5 business days after payment is confirmed; delivery in 5–7 business days after dispatch, anywhere in India. Free shipping on orders of ₹2,999 and above.</div>
+          <div class="accordion-body">${DELIVERY_BLURB}</div>
         </div>
         <div class="accordion-item">
           <div class="accordion-header" onclick="toggleAccordion(this)"><span>Return & Exchange Policy</span><span>▾</span></div>
-          <div class="accordion-body">Size exchange accepted within 7 days. Item must be unworn with original tags. Defective items replaced immediately. Custom stitched items are non-returnable unless defective.</div>
+          <div class="accordion-body">${RETURNS_BLURB}</div>
         </div>
       </div>
     </div>`;
@@ -1103,11 +1110,11 @@ function openVariantProduct(groupKey, addToHistory = true, initialSku = null) {
         </div>
         <div class="accordion-item">
           <div class="accordion-header" onclick="toggleAccordion(this)"><span>Delivery & Shipping</span><span>▾</span></div>
-          <div class="accordion-body">Dispatched within 3–5 business days after payment is confirmed; delivery in 5–7 business days after dispatch, anywhere in India. Free shipping on orders of ₹2,999 and above.</div>
+          <div class="accordion-body">${DELIVERY_BLURB}</div>
         </div>
         <div class="accordion-item">
           <div class="accordion-header" onclick="toggleAccordion(this)"><span>Return & Exchange Policy</span><span>▾</span></div>
-          <div class="accordion-body">Size exchange accepted within 7 days. Item must be unworn with original tags. Defective items replaced immediately. Custom stitched items are non-returnable unless defective.</div>
+          <div class="accordion-body">${RETURNS_BLURB}</div>
         </div>
       </div>
     </div>`;

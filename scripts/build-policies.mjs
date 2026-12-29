@@ -171,6 +171,7 @@ const BODY = {
   <ul>
     <li><strong>Dispatch:</strong> within 3–5 business days after your payment is confirmed. Custom-stitched orders need an extra 3–5 business days.</li>
     <li><strong>Delivery:</strong> usually 5–7 business days after dispatch, depending on your location.</li>
+    <li><strong>Total, door to door:</strong> about <strong>8–12 business days</strong> from payment to delivery for most pin codes. Remote locations and custom-stitched orders can take longer; we tell you if yours will.</li>
     <li>We ship from Hyderabad, Telangana.</li>
   </ul>
 

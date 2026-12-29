@@ -11,6 +11,10 @@
   --wishlist-teal: #008080;
   --gold: #c4a050;
   --gold-light: #c4a050;
+  /* Deepened gold for text on light backgrounds. #c4a050 on white is only
+     2.47:1, well below the WCAG AA 4.5:1 needed for normal body text;
+     this is 4.90:1 and keeps the brand accent. */
+  --gold-deep: #8a6d20;
   --cream: #FFFFFF;
   --cream-dark: #f5f5f5;
   --white: #FFFFFF;
@@ -685,7 +689,7 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
 .card-print-name { font-family: var(--serif); font-size: 1.1rem; font-weight: 500; color: var(--text); line-height: 1.2; margin-bottom: 3px; }
 .card-subtitle { font-size: 0.69rem; color: var(--text-muted); letter-spacing: 0.04em; margin-bottom: 3px; }
 .card-material { font-size: 0.69rem; color: var(--warm-grey); margin-bottom: 10px; }
-.card-price { font-size: 1rem; font-weight: 600; color: var(--gold); margin-bottom: 12px; }
+.card-price { font-size: 1rem; font-weight: 600; color: var(--gold-deep); margin-bottom: 12px; }
 .card-notify { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; }
 .card-notify a { color: var(--teal); text-decoration: none; font-weight: 500; }
 .card-notify a:hover { text-decoration: underline; }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Checkout — AARK</title>
-<meta name="description" content="Complete your AARK order securely via UPI.">
+<meta name="description" content="Complete your AARK order securely via Razorpay — cards, UPI, netbanking and wallets.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/img/icons/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
@@ -903,7 +903,7 @@ button { cursor: pointer; font-family: inherit; border: none; }
 
     <div class="success-info">
       <p>A confirmation email has been sent to <strong id="successEmail">—</strong>.</p>
-      <p>Expected dispatch: <strong>3–5 business days</strong> after payment verification.</p>
+      <p>Expected delivery: <strong>8–12 business days</strong> door to door (dispatched within 3–5 business days of payment).</p>
       <p>Questions? Message us on WhatsApp with your Order ID.</p>
     </div>
 
@@ -1539,7 +1539,7 @@ function showSuccess(payload) {
   if (payload.paidOnline) {
     document.getElementById('successSubtitle').textContent = payload.pendingConfirmation
       ? 'Your payment went through. Your confirmation email may take a few minutes to arrive.'
-      : 'Your payment is confirmed. We will dispatch your order within 3–5 business days.';
+      : 'Your payment is confirmed. We dispatch within 3–5 business days, and delivery usually takes 8–12 business days door to door.';
   }
 
   // Confetti
