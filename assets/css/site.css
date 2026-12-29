@@ -651,6 +651,14 @@ body.nav-solid .nav-logo { color: var(--gold-light); }
 .badge-soldout { background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.92); }
 .badge-variant { background: rgba(0,128,128,0.82); color: white; }
 .badge-hand { background: var(--cream-dark); color: var(--teal); border: 1px solid var(--teal); }
+/* Quiet scarcity cue beside the price. Deliberately understated: it appears on
+   roughly a third of cards, so it informs rather than shouts. */
+.badge-lowstock {
+  display: inline-block; margin-left: 8px; vertical-align: middle;
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #8a4b1f; background: #fdf1e7; border: 1px solid #f0d6c0;
+  padding: 2px 7px; border-radius: 10px; white-space: nowrap;
+}
 .badge-kidsafe { background: #2d8659; color: #fff; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; display: inline-block; }
 .badge-inquiry { background: var(--gold); color: #fff; }
 .card-inquiry { font-size: 0.8rem; margin-bottom: 12px; }

@@ -3,38 +3,9 @@
  * occasion and SKU — the gaps the 28 Dec audit found (W-08).
  * Run: node tests/unit/test-search.mjs
  */
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { loadBrowserApp } from './_browser-context.mjs';
 
-// app.js is written for a browser. Stub just enough of one to evaluate it.
-const noop = () => {};
-const el = new Proxy({}, {
-  get: (_, k) => (k === 'style' || k === 'classList' || k === 'dataset') ? el
-    : (k === 'innerHTML' || k === 'textContent' || k === 'value') ? ''
-    : (k === 'children' || k === 'childNodes') ? [] : noop,
-  set: () => true,
-});
-const ctx = {
-  document: {
-    getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
-    addEventListener: noop, createElement: () => el, body: el, documentElement: el,
-  },
-  window: { addEventListener: noop, matchMedia: () => ({ matches: false, addEventListener: noop }), location: { hash: '', search: '' }, scrollTo: noop, innerWidth: 1280 },
-  localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-  fetch: () => ({ then: () => ({ then: () => ({ catch: noop }), catch: noop }), catch: noop }),
-  // app.js logs init failures for the DOM pieces we deliberately stubbed out;
-  // drop those so a real error still stands out.
-  console: { ...console, error: (...a) => { if (!String(a[0]).startsWith('[init]')) console.error(...a); } },
-  setTimeout, clearTimeout, requestAnimationFrame: noop, navigator: { userAgent: '' },
-  IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
-};
-ctx.globalThis = ctx;
-vm.createContext(ctx);
-for (const f of ['assets/js/config.js', 'assets/js/catalog.generated.js', 'assets/js/app.js']) {
-  vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
-}
-vm.runInContext('this.api = { searchProducts, products };', ctx);
-const { searchProducts, products } = ctx.api;
+const { api: { searchProducts, products } } = loadBrowserApp(['searchProducts', 'products']);
 
 let failed = 0;
 const ok = (c, label) => { console.log(`  ${c ? '✓' : '✗'} ${label}`); if (!c) failed++; };

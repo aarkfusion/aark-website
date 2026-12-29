@@ -488,6 +488,25 @@ function showShopGroup(group) {
 // ══════════════════════════════════════════
 // PRODUCT CARD BUILDER
 // ══════════════════════════════════════════
+// Scarcity cue on cards. Measured against the live catalogue: 3 SKUs have no
+// sizes left, 31 have one and 46 have two, so a threshold of 2 marks ~37% of
+// the catalogue. Raise or lower this one number to tune how loud the signal is;
+// badging too much is what made the NEW badge meaningless.
+const LOW_STOCK_SIZE_THRESHOLD = 2;
+
+// How many sizes of this SKU a shopper can actually buy right now.
+// Untracked SKUs (inquiry-only pieces) return null: unknown, not zero.
+function getAvailableSizeCount(product) {
+  if (!inventoryLoaded || !product || !inventory.hasOwnProperty(product.sku)) return null;
+  return (product.sizes || []).filter(size => getAvailableStock(product.sku, size) > 0).length;
+}
+
+function buildLowStockBadge(product) {
+  const left = getAvailableSizeCount(product);
+  if (left === null || left <= 0 || left > LOW_STOCK_SIZE_THRESHOLD) return '';
+  return `<span class="badge-lowstock">Only ${left} size${left === 1 ? '' : 's'} left</span>`;
+}
+
 function buildProductCard(p) {
   const inWishlist = wishlist.some(w => w.id === p.id);
   const cartEnabled = canAddToCart(p);
@@ -546,9 +565,10 @@ function buildProductCard(p) {
     : '';
 
   const inquiryHref = buildWhatsAppHref(`Hi AARK! I'd like to enquire about ${p.name} (${p.sku}). Is it available to order?\n\nView it here: https://aarkfusion.com/#product-${p.sku}`);
+  const lowStockHTML = isSoldOut ? '' : buildLowStockBadge(displayPattern ? (products.find(x => x.sku === displayPattern.sku) || p) : p);
   const priceHTML = isSoldOut
     ? `<div class="card-inquiry"><a href="${inquiryHref}" target="_blank" onclick="event.stopPropagation()">${WA_ICON}Reach out for details via WhatsApp</a></div>`
-    : `<div class="card-price">${getProductPriceLabel(p)}</div>`;
+    : `<div class="card-price">${getProductPriceLabel(p)}${lowStockHTML}</div>`;
 
   const cartButtonHTML = cartEnabled && !isSoldOut
     ? `<button class="product-action-btn add-cart" onclick="addToCart(${p.id})" title="Add to Cart">Add to Cart</button>`
