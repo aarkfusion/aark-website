@@ -237,10 +237,10 @@ const CATALOG_FILES = [
 ];
 
 const PRODUCT_IMAGES = {
-  SC009: ['assets/img/products/SC009_1.jpg'],
-  SC005: ['assets/img/products/SC005_1.jpg'],
+  SC009: ['assets/img/products/SC009_870.jpg'],
+  SC005: ['assets/img/products/SC005_870.jpg'],
   KST015: ['assets/img/products/KST015_1.jpg'],
-  SC004: ['assets/img/products/SC004_1.jpg'],
+  SC004: ['assets/img/products/SC004_870.jpg'],
   AL002: ['assets/img/products/AL002_1.jpg','assets/img/products/AL002_2.jpg','assets/img/products/AL002_3.jpg','assets/img/products/AL002_4.jpg'],
   F009: ['assets/img/products/F009_1.jpg'],
   SC027: ['assets/img/products/SC027_1.jpg','assets/img/products/SC027_2.jpg','assets/img/products/SC027_3.jpg','assets/img/products/SC027_4.jpg'],
@@ -439,7 +439,7 @@ const PRODUCT_IMAGES = {
   SC018: ['assets/img/products/SC018_1.jpg'],
   AK004: ['assets/img/products/AK004_1.jpg'],
   AL009: ['assets/img/products/AL009_1.jpg'],
-  F008: ['assets/img/products/F008_1.jpg','assets/img/products/F008_2.jpg'],
+  F008: ['assets/img/products/F008_2.jpg'],
   LF002: ['assets/img/products/LF002_1.jpg','assets/img/products/LF002_2.jpg'],
   CS002: ['assets/img/products/CS002_1.jpg'],
   BK001: ['assets/img/products/BK001_1.jpg'],
