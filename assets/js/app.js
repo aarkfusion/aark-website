@@ -600,9 +600,9 @@ function buildSearchResultItem(product) {
       </div>
       <div class="search-result-copy">
         <div class="search-result-kicker">${product.categoryLabel}</div>
-        <div class="search-result-name">${product.series}</div>
+        <div class="search-result-name">${escapeHtml(product.name)}</div>
         <div class="search-result-meta">
-          <span>${product.series}</span>
+          <span>${escapeHtml(product.series)}</span>
           <span>${product.sku}</span>
           <span class="search-result-price">${getProductPriceLabel(product)}</span>
         </div>
@@ -616,15 +616,69 @@ function getSearchTokens(query) {
   return query.toLowerCase().trim().split(/\s+/).filter(Boolean);
 }
 
+// Words a shopper might use for the people a piece is for. The catalogue only
+// stores group = women | kids | men, so "girls frock" or "mens kurta" matched
+// nothing before this.
+const SEARCH_AUDIENCE_WORDS = {
+  women: 'women womens ladies woman',
+  kids:  'kids kid children child girls girl boys boy',
+  men:   'men mens man gents',
+};
+
+// Deliberately conservative. Note kurti and kurta are NOT linked: here they are
+// different garments (women's Kurti vs men's Kurta), and linking them made
+// "mens kurta" return women's kurtis.
+const SEARCH_SYNONYMS = {
+  frock: ['dress', 'gown'],
+  dress: ['frock'],
+  gown:  ['frock'],
+  coord: ['co-ord', 'set'],
+  set:   ['co-ord', 'coord'],
+  top:   ['tunic', 'blouse'],
+  tunic: ['top'],
+  palazzo: ['pant'],
+  skirt: ['lehenga'],
+};
+
+function getSearchVariants(token) {
+  return [token, ...(SEARCH_SYNONYMS[token] || [])];
+}
+
+// Match on a word start, not a bare substring. Plain `includes` meant the token
+// "mens" matched the audience word "womens", so "mens kurta" returned women's
+// kurtis. Anchoring to \b keeps plurals working ("kurti" still finds "Kurtis")
+// while refusing mid-word hits.
+function buildSearchMatcher(variant) {
+  return new RegExp('\\b' + variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+}
+
+// Occasion is derived, not stored — reuse the same rules the occasion views use
+// so search and browsing can never disagree about what is "wedding" wear.
+function getProductOccasionWords(product) {
+  return Object.keys(OCCASIONS)
+    .filter(key => matchesOccasion(product, key))
+    .map(key => OCCASIONS[key].label)
+    .join(' ');
+}
+
+// Searchable text split by field, so a fabric hit can outrank a fit-note hit.
+function getProductSearchFields(product) {
+  return {
+    sku:    product.sku.toLowerCase(),
+    name:   (product.name || '').toLowerCase(),
+    fabric: (product.fabric || '').toLowerCase(),
+    cat:    `${product.categoryLabel || ''} ${product.productLabel || ''} ${(product.cat || '').replace(/-/g, ' ')}`.toLowerCase(),
+    series: `${product.series || ''} ${product.seriesEn || ''}`.toLowerCase(),
+    occ:    getProductOccasionWords(product).toLowerCase(),
+    aud:    (SEARCH_AUDIENCE_WORDS[product.group] || '').toLowerCase(),
+    fit:    (product.fitNote || '').toLowerCase(),
+  };
+}
+
+const SEARCH_FIELD_WEIGHTS = { sku: 100, name: 40, fabric: 34, cat: 30, series: 18, occ: 12, aud: 10, fit: 4 };
+
 function getProductSearchText(product) {
-  return [
-    product.name,
-    product.sku,
-    product.series,
-    product.categoryLabel,
-    product.fabric,
-    ...(product.tags || []),
-  ].join(' ').toLowerCase();
+  return Object.values(getProductSearchFields(product)).join(' ');
 }
 
 function searchProducts(query) {
@@ -632,25 +686,42 @@ function searchProducts(query) {
   if (!q) return [];
 
   const tokens = getSearchTokens(q);
+  if (!tokens.length) return [];
 
-  return products
-    .map(product => {
-      const haystack = getProductSearchText(product);
-      if (!tokens.every(token => haystack.includes(token))) return null;
+  // Compile once per query rather than per product.
+  const tokenMatchers = tokens.map(token => getSearchVariants(token).map(buildSearchMatcher));
 
-      let score = 0;
-      if (product.sku.toLowerCase() === q) score += 140;
-      if (product.sku.toLowerCase().startsWith(q)) score += 90;
-      if (product.name.toLowerCase().startsWith(q)) score += 70;
-      if (product.name.toLowerCase().includes(q)) score += 50;
-      if (product.series.toLowerCase().includes(q)) score += 40;
-      if (product.categoryLabel.toLowerCase().includes(q)) score += 25;
-      if ((product.tags || []).some(tag => tag.toLowerCase().includes(q))) score += 20;
-      score += Math.max(0, 20 - product.sequence);
+  const scored = products.map(product => {
+    const fields = getProductSearchFields(product);
+    let matched = 0;
+    let score = 0;
 
-      return { product, score };
-    })
-    .filter(Boolean)
+    for (const matchers of tokenMatchers) {
+      let hit = false;
+      for (const matcher of matchers) {
+        for (const [field, weight] of Object.entries(SEARCH_FIELD_WEIGHTS)) {
+          if (matcher.test(fields[field])) { score += weight; hit = true; }
+        }
+      }
+      if (hit) matched++;
+    }
+
+    if (fields.sku === q) score += 500;
+    if (fields.name.startsWith(tokens[0])) score += 25;
+    score += Math.max(0, 20 - product.sequence);
+
+    return { product, matched, score };
+  }).filter(entry => entry.matched > 0);
+
+  if (!scored.length) return [];
+
+  // Prefer products matching every word. Only when nothing matches all of them
+  // do we fall back to the best partial match, so "organic cotton" shows cotton
+  // pieces instead of an empty page.
+  const best = Math.max(...scored.map(entry => entry.matched));
+
+  return scored
+    .filter(entry => entry.matched === best)
     .sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name))
     .slice(0, SEARCH_RESULT_LIMIT)
     .map(entry => entry.product);
