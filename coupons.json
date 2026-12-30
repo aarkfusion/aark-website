@@ -3,10 +3,13 @@
   "_fields": {
     "type": "'flat' (value in rupees) or 'percent' (value in %)",
     "minSubtotal": "order subtotal before discount must be at least this",
+    "maxDiscount": "ceiling in rupees on what a percentage code can give back",
     "minItems": "minimum number of pieces in the cart",
     "freeShipping": "waive the shipping charge",
     "from/until": "inclusive IST dates, yyyy-mm-dd"
   },
+  "_featured": "Which code the sitewide banner advertises. Empty or unknown = no banner. The banner also hides itself once the code's 'until' date has passed, so the promotion retires on its own.",
+  "featured": "NEWYEAR2027",
   "coupons": {
     "NEWYEAR500": {
       "label": "\u20b9500 off orders of \u20b95,000 or more",
@@ -28,17 +31,19 @@
       "until": "2027-01-31"
     },
     "NEWYEAR10": {
-      "label": "10% off and free shipping",
+      "label": "10% off (up to \u20b9750) and free shipping",
       "type": "percent",
       "value": 10,
+      "maxDiscount": 750,
       "freeShipping": true,
       "from": "2026-12-29",
       "until": "2027-01-31"
     },
     "NEWYEAR2027": {
-      "label": "10% off and free shipping",
+      "label": "10% off (up to \u20b9750) and free shipping",
       "type": "percent",
       "value": 10,
+      "maxDiscount": 750,
       "freeShipping": true,
       "from": "2026-12-29",
       "until": "2027-01-31"

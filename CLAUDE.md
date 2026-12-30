@@ -7,13 +7,14 @@ Guidance for Claude Code (and humans) working in this repository — the AARK st
 ```
 index.html  checkout.html  admin.html     ← the three app pages (published)
 terms.html privacy.html refund-policy.html shipping-policy.html contact.html ← GENERATED policy pages (npm run policies)
-CNAME  inventory.json  prices.json        ← published data (stock; price per SKU/size)
+CNAME  inventory.json  prices.json  coupons.json  ← published data (stock; price per SKU/size; offer codes)
 assets/
   css/site.css                            ← storefront styles
   js/config.js                            ← constants, SERIES_META, COLLECTION_META
   js/catalog.generated.js                 ← GENERATED — never hand-edit (npm run sync)
   js/app.js                               ← products, shop, cart, pages, homepage
   js/context-menu.js                      ← right-click menu + image protection
+  js/banner.js                            ← sitewide offer bar (reads coupons.json)
   js/pricing.js                           ← shipping rules + GST (mirrors backend/gst.py)
   img/products/<SKU>_<n>.jpg              ← product photos (1 = front, then alternates, back last)
   img/site/  img/icons/                  ← hero, size guides, icons + share card
@@ -84,6 +85,9 @@ To refresh from the Google Sheet: export the workbook (Drive → xlsx), write ea
   - The checkout only shows the code box when `/payment-config` returns `"coupons": true`. A storefront newer than its backend therefore hides the box instead of promising a discount the server would ignore.
   - The free-shipping threshold is judged on the subtotal **before** the discount, so applying a code never makes the ₹70 reappear.
   - A discount shown on an invoice reduces the taxable value (CGST Act s.15(3)(a)), so `coupons.apportion()` spreads an order-level discount across the lines and the per-piece GST slab is then judged on the **discounted** price. Order emails tax the discounted value.
+  - `maxDiscount` caps what a percentage code gives back (both 10% codes are capped at ₹750). Without it a percentage is open-ended: 10% of a ₹14,700 order is ₹1,470, against ₹500 for the largest flat code. The cap is stated in the code's `label`, so the checkout shows it when the code is applied.
+  - **The banner** (`assets/js/banner.js`, included on `index.html` and `checkout.html`) advertises whichever code `coupons.json` → `featured` names, using that code's own `label` and `until`. It hides itself once the last day passes in IST, so a finished promotion needs no cleanup; set `featured` to `""` to take it down early. It is ivory rather than teal so it reads as an offer and not as part of the header, and it shifts the fixed header down rather than covering it. `tests/e2e/test-banner.mjs` pins all of that.
+  - Two codes are deliberately identical (`NEWYEAR10`, `NEWYEAR2027`) so redemptions can be attributed: `NEWYEAR10` is on the printed cards, `NEWYEAR2027` is what the website banner shows.
 
 ## Backend (`backend/app.py`, Vultr — `https://api.aarkfusion.com`)
 
@@ -118,5 +122,5 @@ same process or an order can be fulfilled twice. Add threads, not workers.
 
 ## Deploy
 
-- GitHub Pages source is **GitHub Actions**. Every push to `main` runs `deploy-pages.yml`: tests first (reuses `ci.yml`), then it publishes only the public files (pages, `assets/`, `inventory.json`, `prices.json`, `CNAME`). A failing test means no deploy.
+- GitHub Pages source is **GitHub Actions**. Every push to `main` runs `deploy-pages.yml`: tests first (reuses `ci.yml`), then it publishes only the public files (pages, `assets/`, `inventory.json`, `prices.json`, `coupons.json`, `CNAME`). A failing test means no deploy.
 - Commits made by the order backend / admin page (stock updates) also trigger a deploy, so the live `inventory.json` stays current.

@@ -113,12 +113,13 @@ function checkCoupon(rawCode, items, coupons, today) {
   return out;
 }
 
-// Whole rupees, never more than the subtotal
+// Whole rupees, capped by maxDiscount (if set) and never more than the subtotal
 function couponDiscount(def, subtotal) {
   if (!def) return 0;
-  const raw = def.type === 'percent'
+  let raw = def.type === 'percent'
     ? Math.round((Number(subtotal) || 0) * (Number(def.value) || 0) / 100)
     : Math.round(Number(def.value) || 0);
+  if (def.maxDiscount) raw = Math.min(raw, Number(def.maxDiscount) || 0);
   return Math.max(0, Math.min(raw, Math.floor(Number(subtotal) || 0)));
 }
 

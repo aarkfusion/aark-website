@@ -39,6 +39,15 @@ ok(/at least 2 pieces/.test(err([{ price: 3000, qty: 1 }], 'NEWYEAR300')), 'NEWY
 ok(price([{ price: 1170, qty: 2 }], 'NEWYEAR2027').discount === 234, 'NEWYEAR2027: 10% of ₹2,340');
 ok(price([{ price: 570, qty: 2 }], 'NEWYEAR10').shipping === 0, 'NEWYEAR10 carries free shipping');
 
+console.log('\nthe ₹750 ceiling on the percentage codes');
+ok(price([{ price: 7500, qty: 1 }], 'NEWYEAR2027').discount === 750, 'at ₹7,500 the 10% and the cap coincide');
+ok(price([{ price: 7490, qty: 1 }], 'NEWYEAR2027').discount === 749, 'just below the crossover it is still a true 10%');
+ok(price([{ price: 20000, qty: 1 }], 'NEWYEAR2027').discount === 750, 'a ₹20,000 basket gives back ₹750, not ₹2,000');
+ok(price([{ price: 20000, qty: 1 }], 'NEWYEAR10').discount === 750, 'the ceiling applies to the printed-card code too');
+ok(defs.NEWYEAR10.maxDiscount === defs.NEWYEAR2027.maxDiscount, 'both 10% codes share one ceiling');
+ok(/750/.test(defs.NEWYEAR2027.label), 'the label states the ceiling, so the checkout shows it');
+ok(price([{ price: 5000, qty: 1 }], 'NEWYEAR500').discount === 500, 'a flat code is untouched by the ceiling logic');
+
 console.log('\nthe holes that were closed');
 ok(/2,500 or more/.test(err([{ price: 570, qty: 2 }], 'NEWYEAR300')),
    'NEWYEAR300 cannot pay 26% on two ₹570 kids pieces (₹2,500 floor)');
@@ -71,7 +80,7 @@ console.log('\nbrowser and server agree');
 const carts = [];
 let seed = 11;
 const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
-const tags = [570, 870, 1170, 1470, 1770, 2470, 2670, 2970, 4670, 4970];
+const tags = [570, 870, 1170, 1470, 1770, 2470, 2670, 2970, 4670, 4970, 9900];
 for (let i = 0; i < 300; i++) {
   const lines = Array.from({ length: 1 + rnd(3) }, (_, n) =>
     ({ sku: `S${n}`, size: 'M', qty: 1 + rnd(3), price: tags[rnd(tags.length)] }));

@@ -34,13 +34,15 @@ def subtotal_of(lines):
 
 
 def discount_for(defn, subtotal):
-    """Whole rupees, never more than the subtotal."""
+    """Whole rupees, capped by maxDiscount (if set) and never more than the subtotal."""
     if not defn:
         return 0
     if defn.get('type') == 'percent':
         raw = _round_half_up(float(subtotal or 0) * float(defn.get('value') or 0) / 100)
     else:
         raw = _round_half_up(float(defn.get('value') or 0))
+    if defn.get('maxDiscount'):
+        raw = min(raw, int(float(defn['maxDiscount'])))
     return max(0, min(raw, int(math.floor(float(subtotal or 0)))))
 
 
