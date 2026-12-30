@@ -18,6 +18,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import coupons
+
 API = 'https://api.razorpay.com/v1'
 MAX_CART_LINES = 40
 NOTE_LIMIT = 256          # Razorpay: max 256 chars per note value
@@ -80,14 +82,17 @@ def new_order_id(now=None):
 
 # ── Pricing and stock (server is the source of truth) ─────────────────────
 
-def price_cart(cart_items, prices, overrides, inventory, shipping_flat, shipping_free_at):
+def price_cart(cart_items, prices, overrides, inventory, shipping_flat, shipping_free_at,
+               coupon_code='', coupon_defs=None):
     """Price a cart from the catalog and check stock.
 
     cart_items: [{'sku', 'size', 'qty'}]  (any 'price' sent by the browser is ignored)
+    coupon_code: an offer code to apply; re-checked here, never trusted from the browser.
     Returns {'ok': bool, 'errors': [str], 'lines': [{sku,size,qty,price}],
-             'subtotal', 'shipping', 'total'}.
+             'subtotal', 'discount', 'coupon', 'shipping', 'total'}.
     """
-    out = {'ok': False, 'errors': [], 'lines': [], 'subtotal': 0, 'shipping': 0, 'total': 0}
+    out = {'ok': False, 'errors': [], 'lines': [], 'subtotal': 0, 'discount': 0,
+           'coupon': '', 'shipping': 0, 'total': 0}
     if not isinstance(cart_items, list) or not cart_items:
         out['errors'].append('Your cart is empty.')
         return out
@@ -127,8 +132,23 @@ def price_cart(cart_items, prices, overrides, inventory, shipping_flat, shipping
 
     if out['errors']:
         return out
-    out['shipping'] = 0 if out['subtotal'] >= shipping_free_at else shipping_flat
-    out['total'] = out['subtotal'] + out['shipping']
+
+    # The offer code is judged here, on the server's own prices. If the browser sent
+    # a code this server won't honour (expired overnight, cart changed, unknown code),
+    # the order is stopped rather than quietly charged at full price - the customer
+    # must never be charged more than the page showed them.
+    chk = coupons.check(coupon_code, out['lines'], coupon_defs or {})
+    if coupon_code and not chk['ok']:
+        out['errors'].append(chk['error'] or 'That offer code cannot be used on this order.')
+        return out
+    out['coupon'] = chk['code'] if chk['ok'] else ''
+    out['discount'] = chk['discount'] if chk['ok'] else 0
+
+    # Free-shipping threshold is judged on the subtotal BEFORE the discount, so
+    # applying a code can never make the shipping charge reappear.
+    free_ship = (chk['ok'] and chk['free_shipping']) or out['subtotal'] >= shipping_free_at
+    out['shipping'] = 0 if free_ship else shipping_flat
+    out['total'] = out['subtotal'] - out['discount'] + out['shipping']
     out['ok'] = out['total'] > 0
     return out
 
@@ -147,7 +167,7 @@ def _clean(s, limit=None):
     return s[:limit] if limit else s
 
 
-def pack_notes(order_id, customer, lines, shipping, test_mode):
+def pack_notes(order_id, customer, lines, shipping, test_mode, discount=0, coupon=''):
     cart = ';'.join(f"{l['sku']}|{l['size']}|{l['qty']}|{l['price']}" for l in lines)
     notes = {
         'aark_order': order_id,
@@ -158,6 +178,10 @@ def pack_notes(order_id, customer, lines, shipping, test_mode):
         'ship': str(shipping),
         'mode': 'test' if test_mode else 'live',
     }
+    # only carried when a code was used, so ordinary orders keep the room they had
+    if discount or coupon:
+        notes['disc'] = str(int(discount or 0))
+        notes['code'] = _clean(coupon, 40)
     notes.update(_chunks(_clean(customer.get('address'), 500), 'addr', 2))
     notes.update(_chunks(cart, 'cart', MAX_NOTES - len(notes)))
     return notes
@@ -185,6 +209,8 @@ def unpack_notes(notes):
         'address': _joined(notes, 'addr'),
         'state': notes.get('state', ''),
         'shipping': int(notes.get('ship') or 0),
+        'discount': int(notes.get('disc') or 0),
+        'coupon': notes.get('code', ''),
         'test': notes.get('mode') == 'test',
         'lines': lines,
     }

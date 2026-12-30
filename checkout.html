@@ -277,6 +277,30 @@ button { cursor: pointer; font-family: inherit; border: none; }
 }
 .summary-row.total .amount { color: var(--gold); font-size: 1.2rem; }
 .free-shipping { color: var(--teal) !important; font-weight: 500; }
+.summary-row.discount span { color: var(--teal); font-weight: 500; }
+/* these carry a display rule, which would otherwise beat the browser's [hidden] */
+.summary-row[hidden], .coupon-box[hidden], .coupon-entry[hidden], .coupon-on[hidden] { display: none; }
+.coupon-box { margin: 10px 0 14px; }
+.coupon-entry { display: flex; gap: 8px; }
+.coupon-entry input {
+  flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid #d8d2c4; border-radius: 6px;
+  font-size: .9rem; font-family: inherit; text-transform: uppercase; letter-spacing: .04em; background: #fff;
+}
+.coupon-entry input:focus { outline: none; border-color: var(--teal); }
+.coupon-entry button {
+  padding: 9px 16px; border: 1px solid var(--teal); background: #fff; color: var(--teal);
+  border-radius: 6px; font-size: .85rem; font-family: inherit; cursor: pointer; white-space: nowrap;
+}
+.coupon-entry button:hover { background: var(--teal); color: #fff; }
+.coupon-entry button:disabled { opacity: .5; cursor: default; }
+.coupon-on {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; background: #f2f8f7; border: 1px solid #cfe3e0; border-radius: 6px;
+  font-size: .85rem; color: var(--teal);
+}
+.coupon-on button { background: none; border: none; color: #8a6d20; font-size: .8rem; cursor: pointer; text-decoration: underline; font-family: inherit; }
+.coupon-msg { font-size: .8rem; margin-top: 6px; color: #a4433a; }
+.coupon-msg:empty { display: none; }
 .order-id-badge {
   background: var(--teal-pale);
   border: 1px solid rgba(0,128,128,0.2);
@@ -865,7 +889,20 @@ button { cursor: pointer; font-family: inherit; border: none; }
         <div class="co-card-body">
           <div class="summary-items" id="summaryItems"></div>
           <div class="summary-divider"></div>
+          <div class="coupon-box" id="couponBox" hidden>
+            <div class="coupon-entry" id="couponEntry">
+              <input type="text" id="couponInput" placeholder="Offer code" autocomplete="off"
+                     maxlength="24" spellcheck="false" aria-label="Offer code">
+              <button type="button" id="couponApply">Apply</button>
+            </div>
+            <div class="coupon-on" id="couponOn" hidden>
+              <span id="couponOnText"></span>
+              <button type="button" id="couponRemove">Remove</button>
+            </div>
+            <div class="coupon-msg" id="couponMsg" role="status"></div>
+          </div>
           <div class="summary-row"><span>Subtotal</span><span id="summarySubtotal">₹0</span></div>
+          <div class="summary-row discount" id="summaryDiscountRow" hidden><span id="summaryDiscountLabel">Discount</span><span id="summaryDiscount">₹0</span></div>
           <div class="summary-row"><span>Shipping</span><span id="summaryShipping">₹0</span></div>
           <div class="summary-row total"><span>Total</span><span class="amount" id="summaryTotal">₹0</span></div>
           <div class="summary-tax" id="summaryTax">Inclusive of GST</div>
@@ -937,18 +974,26 @@ const WA_NUMBER = '919000107301';
 // never see a test-mode checkout.
 const forceTestPay = new URLSearchParams(location.search).get('paytest') === '1';
 let payConfig = null;
+let couponsSupported = false;
 const paymentConfigReady = (async () => {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 25000);
   try {
     const r = await fetch(API_BASE + '/payment-config', { signal: ctrl.signal });
-    if (r.ok) payConfig = (await r.json()).razorpay || null;
+    if (r.ok) {
+      const cfg = await r.json();
+      payConfig = cfg.razorpay || null;
+      // only a backend that prices offer codes may show the code box, so a discount
+      // is never displayed on a page the server would then charge in full
+      couponsSupported = cfg.coupons === true;
+    }
   } catch (e) { payConfig = null; }
   clearTimeout(t);
 })();
 
 // ── STATE ──
 let cart = [];
+let appliedCoupon = null;          // result of checkCoupon() once a code is accepted
 let grandTotal = 0;
 let orderId = '';
 let qrGenerated = false;
@@ -965,14 +1010,71 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   orderId = generateOrderId();
-  try { localStorage.removeItem('aark_applied_coupon'); } catch(e) {}  // coupons retired
 
   await validateCartStock();
 
   if (cart.length === 0) return; // validateCartStock already redirected
   renderSummary();
   attachFormValidation();
+  setupCoupons();                // async, and never blocks checkout if it fails
 });
+
+// ── OFFER CODES ──
+// The box only appears once the backend reports it can price codes, so the page can
+// never show a discount that /create-order would ignore. Whatever is worked out here
+// is re-checked server-side before the customer is charged.
+async function setupCoupons() {
+  try {
+    await paymentConfigReady;
+    if (!couponsSupported) return;
+    const r = await fetch('coupons.json', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const defs = (await r.json()).coupons || {};
+    if (!Object.keys(defs).length) return;
+    setCoupons(defs);
+
+    document.getElementById('couponBox').hidden = false;
+    document.getElementById('couponApply').addEventListener('click', applyCouponFromInput);
+    document.getElementById('couponRemove').addEventListener('click', removeCoupon);
+    document.getElementById('couponInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); applyCouponFromInput(); }
+    });
+    // printed cards can link straight in: checkout.html?code=NEWYEAR10
+    const fromUrl = new URLSearchParams(location.search).get('code');
+    if (fromUrl) {
+      document.getElementById('couponInput').value = fromUrl.trim().toUpperCase();
+      applyCouponFromInput();
+    }
+  } catch (e) { /* no code box; checkout carries on at full price */ }
+}
+
+function applyCouponFromInput() {
+  const input = document.getElementById('couponInput');
+  const msg   = document.getElementById('couponMsg');
+  if (!input.value.trim()) { msg.textContent = 'Enter a code.'; return; }
+  const res   = checkCoupon(input.value, cart);
+  if (!res.ok) {
+    msg.textContent = res.error;
+    appliedCoupon = null;
+    renderSummary();
+    return;
+  }
+  appliedCoupon = res;
+  msg.textContent = '';
+  document.getElementById('couponEntry').hidden = true;
+  document.getElementById('couponOn').hidden = false;
+  document.getElementById('couponOnText').textContent = `${res.code} — ${res.def.label}`;
+  renderSummary();
+}
+
+function removeCoupon() {
+  appliedCoupon = null;
+  document.getElementById('couponOn').hidden = true;
+  document.getElementById('couponEntry').hidden = false;
+  document.getElementById('couponMsg').textContent = '';
+  document.getElementById('couponInput').value = '';
+  renderSummary();
+}
 
 // ── STOCK VALIDATION ──
 // Fetches inventory.json and removes/reduces cart items that are no longer in stock.
@@ -1046,12 +1148,22 @@ function generateOrderId() {
 
 // ── SUMMARY ──
 function renderSummary() {
-  const subtotal = cart.reduce((s, item) => s + (Number(item.price) || 0) * item.qty, 0);
-  const shipping = getCartShipping(subtotal);
-  grandTotal     = subtotal + shipping;
-  const gst      = cartGst(cart, shipping);
+  const priced   = priceCart(cart, appliedCoupon);
+  const subtotal = priced.subtotal;
+  const shipping = priced.shipping;
+  grandTotal     = priced.total;
+  const gst      = priced.gst;
 
   document.getElementById('summarySubtotal').textContent = `₹${subtotal.toLocaleString('en-IN')}`;
+
+  const dRow = document.getElementById('summaryDiscountRow');
+  if (priced.discount > 0) {
+    document.getElementById('summaryDiscountLabel').textContent = `Discount (${priced.code})`;
+    document.getElementById('summaryDiscount').textContent = `−₹${priced.discount.toLocaleString('en-IN')}`;
+    dRow.hidden = false;
+  } else {
+    dRow.hidden = true;
+  }
   document.getElementById('summaryTax').textContent =
     `Inclusive of GST ${formatINRPaise(gst.total)}` +
     (Object.keys(gst.byRate).length > 1
@@ -1262,6 +1374,7 @@ async function startGatewayPayment() {
     const { res, data } = await postJSON('/create-order', {
       customer,
       cart_items: cart.map(i => ({ sku: i.sku, size: i.selectedSize, qty: i.qty })),
+      coupon: appliedCoupon ? appliedCoupon.code : '',
     }, 45000);
     clearTimeout(slowTimer);
     if (!res.ok) throw new Error(data.error || 'Could not start the payment.');
@@ -1455,6 +1568,7 @@ async function placeOrder() {
     order_items:      getFormattedItems(),
     // Structured cart for server-side auto-deduction from inventory.json
     cart_items:       cart.map(i => ({ sku: i.sku, size: i.selectedSize, qty: i.qty, price: Number(i.price) || 0 })),
+    coupon:           appliedCoupon ? appliedCoupon.code : '',
     order_total:      grandTotal.toString(),
     utr_number:       utrValue,
     date:             new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),

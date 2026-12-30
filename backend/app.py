@@ -11,6 +11,7 @@ import html as _html
 import requests
 import razorpay_gateway as rzp
 import gst
+import coupons
 from email.mime.multipart import MIMEMultipart
 from email.utils import formataddr
 from email.mime.text import MIMEText
@@ -57,6 +58,9 @@ SALES_LOG_PATH = 'data/sales-log.json'
 # inventory.json ({sku: {size: price}}); every order is re-priced against it and
 # any mismatch is flagged in the owner email. Orders are never blocked by this.
 PRICES_URL       = os.getenv('PRICES_URL', 'https://aarkfusion.com/prices.json')
+# Offer codes, published next to prices.json and fetched per order, so codes and
+# dates change with a push to main - this server needs no redeploy for them.
+COUPONS_URL      = os.getenv('COUPONS_URL', 'https://aarkfusion.com/coupons.json')
 SHIPPING_FLAT    = int(os.getenv('SHIPPING_FLAT', '70'))
 SHIPPING_FREE_AT = int(os.getenv('SHIPPING_FREE_AT', '2999'))
 
@@ -92,8 +96,24 @@ def _fetch_prices():
     return r.json()
 
 
-def verify_order_prices(cart_items, order_total, prices=None):
+def _fetch_coupons():
+    """Offer-code definitions. Never fatal: if they can't be loaded, no code applies
+    and the customer is charged full price rather than the order failing."""
+    try:
+        r = requests.get(COUPONS_URL, timeout=10, headers={'Cache-Control': 'no-cache'})
+        r.raise_for_status()
+        data = r.json()
+        return data.get('coupons', data) if isinstance(data, dict) else {}
+    except Exception as e:
+        print(f'WARNING could not load coupons.json: {e}')
+        return {}
+
+
+def verify_order_prices(cart_items, order_total, prices=None, discount=0, free_shipping=False):
     """Re-price the order from the published catalog.
+
+    discount/free_shipping describe an offer code already validated by the caller, so
+    a discounted order isn't flagged as underpaid.
 
     Returns {'checked': bool, 'issues': [str], 'expected_total': int|None}.
     Never raises — a failure to check is reported as an issue, not an error.
@@ -133,8 +153,9 @@ def verify_order_prices(cart_items, order_total, prices=None):
         if sent is not None and int(round(float(sent))) != int(catalog_price):
             result['issues'].append(f'{sku} ({size}): customer was charged Rs.{sent}, catalog price is Rs.{catalog_price}.')
 
-    shipping = 0 if expected_subtotal >= SHIPPING_FREE_AT else SHIPPING_FLAT
-    expected_total = expected_subtotal + shipping
+    # free shipping is judged on the subtotal before any discount, as on the site
+    shipping = 0 if free_shipping or expected_subtotal >= SHIPPING_FREE_AT else SHIPPING_FLAT
+    expected_total = expected_subtotal - int(discount or 0) + shipping
     result['expected_total'] = expected_total
     try:
         paid = int(round(float(str(order_total).replace(',', ''))))
@@ -294,18 +315,38 @@ def place_order():
 
         warnings = []
 
+        # Offer code, re-checked here rather than taken from the browser. This is the
+        # manual-UPI path: the customer has already transferred a sum, so a code that
+        # doesn't hold up is flagged to the owner, never used to reject the order.
+        discount, free_ship, coupon_code = 0, False, ''
+        try:
+            _items = [{'sku': i.get('sku'), 'size': i.get('size'), 'qty': int(i.get('qty') or 0),
+                       'price': float(i.get('price') or 0)} for i in (data.get('cart_items') or []) if isinstance(i, dict)]
+            if data.get('coupon'):
+                chk = coupons.check(data.get('coupon'), _items, _fetch_coupons())
+                if chk['ok']:
+                    discount, free_ship, coupon_code = chk['discount'], chk['free_shipping'], chk['code']
+                else:
+                    warnings.append(f"Offer code {data.get('coupon')}: {chk['error']}")
+        except Exception as e:
+            print(f"Coupon check failed for {data.get('order_id')}: {e}")
+        data['_coupon'], data['_discount'] = coupon_code, discount
+
         # GST summary for the emails (prices are GST-inclusive). Never blocks the order.
         try:
             items = [{'sku': i.get('sku'), 'size': i.get('size'), 'qty': int(i.get('qty') or 0),
                       'price': float(i.get('price') or 0)} for i in (data.get('cart_items') or []) if isinstance(i, dict)]
             sub = sum(i['qty'] * i['price'] for i in items)
-            ship = 0 if sub >= SHIPPING_FREE_AT else SHIPPING_FLAT
-            data['_gst_html'] = gst.summary_html(gst.breakdown(items, ship, data.get('customer_state')))
+            ship = 0 if free_ship or sub >= SHIPPING_FREE_AT else SHIPPING_FLAT
+            # a discount on the invoice reduces the taxable value
+            gst_lines = coupons.apportion(items, discount) if discount else items
+            data['_gst_html'] = gst.summary_html(gst.breakdown(gst_lines, ship, data.get('customer_state')))
         except Exception as e:
             print(f"GST summary failed for {data.get('order_id')}: {e}")
 
         # Re-price the order against the published catalog (flags, never blocks)
-        price_check = verify_order_prices(data.get('cart_items'), data.get('order_total'))
+        price_check = verify_order_prices(data.get('cart_items'), data.get('order_total'),
+                                          discount=discount, free_shipping=free_ship)
         data['_price_check'] = price_check
         if price_check['issues']:
             # Owner-only: shown in the owner email, not returned to the browser
@@ -700,7 +741,10 @@ def _load_inventory_for_checkout():
 
 @app.route('/payment-config', methods=['GET'])
 def payment_config():
-    return jsonify({'razorpay': rzp.public_config()}), 200
+    # 'coupons' tells the checkout this server can price offer codes. A storefront
+    # newer than its backend sees no flag and hides the code box, so a discount can
+    # never be shown on a page that the server would then charge in full.
+    return jsonify({'razorpay': rzp.public_config(), 'coupons': True}), 200
 
 
 @app.route('/create-order', methods=['POST'])
@@ -720,7 +764,8 @@ def create_order():
         return jsonify({'error': 'Could not load prices. Please try again.'}), 502
 
     priced = rzp.price_cart(data.get('cart_items'), prices, _price_overrides(inventory), inventory,
-                            SHIPPING_FLAT, SHIPPING_FREE_AT)
+                            SHIPPING_FLAT, SHIPPING_FREE_AT,
+                            coupon_code=data.get('coupon') or '', coupon_defs=_fetch_coupons())
     if not priced['ok']:
         return jsonify({'error': ' '.join(priced['errors']) or 'Could not price this order.',
                         'problems': priced['errors']}), 409
@@ -728,7 +773,8 @@ def create_order():
     order_id = rzp.new_order_id()
     test_mode = rzp.mode() == 'test'
     try:
-        notes = rzp.pack_notes(order_id, customer, priced['lines'], priced['shipping'], test_mode)
+        notes = rzp.pack_notes(order_id, customer, priced['lines'], priced['shipping'], test_mode,
+                               priced['discount'], priced['coupon'])
         rzp_order = rzp.create_order(priced['total'], order_id, notes)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
@@ -744,6 +790,8 @@ def create_order():
         'key_id': rzp.key_id(),
         'total': priced['total'],
         'subtotal': priced['subtotal'],
+        'discount': priced['discount'],
+        'coupon': priced['coupon'],
         'shipping': priced['shipping'],
         'lines': priced['lines'],
         'mode': rzp.mode(),
@@ -770,6 +818,8 @@ def _fulfil_paid_order(rzp_order, payment):
 
     total = int(rzp_order['amount']) // 100
     items = '\n'.join(f"{l['sku']} — Size: {l['size']} × {l['qty']} = ₹{l['price'] * l['qty']:,}" for l in o['lines'])
+    if o.get('discount'):
+        items += f"\nOffer {o.get('coupon') or 'discount'} = -₹{o['discount']:,}"
     if o['shipping']:
         items += f"\nShipping = ₹{o['shipping']}"
     paid_at = datetime.fromtimestamp(payment.get('created_at') or datetime.now().timestamp(), rzp.IST)
@@ -781,7 +831,9 @@ def _fulfil_paid_order(rzp_order, payment):
         'payment_method': _esc(payment.get('method')),
     }
     try:
-        d['_gst_html'] = gst.summary_html(gst.breakdown(o['lines'], o['shipping'], o['state']))
+        # a discount on the invoice reduces the taxable value, so tax the discounted lines
+        gst_lines = coupons.apportion(o['lines'], o['discount']) if o.get('discount') else o['lines']
+        d['_gst_html'] = gst.summary_html(gst.breakdown(gst_lines, o['shipping'], o['state']))
     except Exception as e:
         print(f'GST summary failed for {order_id}: {e}')
     tag = '[TEST] ' if o['test'] else ''

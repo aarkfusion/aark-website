@@ -1,0 +1,47 @@
+{
+  "_comment": "Offer codes for aarkfusion.com. Published next to prices.json and fetched live by the backend, so edits here go live on a push to main with no server deploy. The browser copy is advisory only: /create-order re-validates every code and re-prices the order server-side.",
+  "_fields": {
+    "type": "'flat' (value in rupees) or 'percent' (value in %)",
+    "minSubtotal": "order subtotal before discount must be at least this",
+    "minItems": "minimum number of pieces in the cart",
+    "freeShipping": "waive the shipping charge",
+    "from/until": "inclusive IST dates, yyyy-mm-dd"
+  },
+  "coupons": {
+    "NEWYEAR500": {
+      "label": "\u20b9500 off orders of \u20b95,000 or more",
+      "type": "flat",
+      "value": 500,
+      "minSubtotal": 5000,
+      "freeShipping": false,
+      "from": "2026-12-29",
+      "until": "2027-01-31"
+    },
+    "NEWYEAR300": {
+      "label": "\u20b9300 off when you buy 2 or more pieces",
+      "type": "flat",
+      "value": 300,
+      "minSubtotal": 2500,
+      "minItems": 2,
+      "freeShipping": false,
+      "from": "2026-12-29",
+      "until": "2027-01-31"
+    },
+    "NEWYEAR10": {
+      "label": "10% off and free shipping",
+      "type": "percent",
+      "value": 10,
+      "freeShipping": true,
+      "from": "2026-12-29",
+      "until": "2027-01-31"
+    },
+    "NEWYEAR2027": {
+      "label": "10% off and free shipping",
+      "type": "percent",
+      "value": 10,
+      "freeShipping": true,
+      "from": "2026-12-29",
+      "until": "2027-01-31"
+    }
+  }
+}

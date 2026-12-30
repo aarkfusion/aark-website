@@ -88,6 +88,68 @@ check(not R.price_cart([], prices, {}, inv, 70, 2999)['ok'], 'empty cart is refu
 check(R.price_cart([{'sku': adult, 'size': 'M', 'qty': 1}], prices, {adult: 999}, inv, 70, 2999)['subtotal'] == 999,
       'admin price override wins')
 
+print('Offer codes (server side)')
+CDEFS = {
+    'FLAT500':  {'label': '₹500 off', 'type': 'flat', 'value': 500, 'minSubtotal': 5000, 'until': '2099-01-01'},
+    'TWO300':   {'label': '₹300 off', 'type': 'flat', 'value': 300, 'minSubtotal': 2500, 'minItems': 2, 'until': '2099-01-01'},
+    'TEN':      {'label': '10% off', 'type': 'percent', 'value': 10, 'freeShipping': True, 'until': '2099-01-01'},
+    'GONE':     {'label': 'expired', 'type': 'percent', 'value': 10, 'until': '2000-01-01'},
+}
+big = [{'sku': adult, 'size': 'M', 'qty': 2}]          # 2 x a_price
+big_sub = 2 * a_price
+
+
+def pc_with(code, items=None):
+    return R.price_cart(items if items is not None else big, prices, {}, inv, 70, 2999,
+                        coupon_code=code, coupon_defs=CDEFS)
+
+
+nocode = pc_with('')
+check(nocode['ok'] and nocode['discount'] == 0 and nocode['coupon'] == '',
+      'no code: priced exactly as before, discount 0')
+
+ten = pc_with('TEN')
+check(ten['ok'] and ten['discount'] == round(big_sub * 0.10) and ten['shipping'] == 0,
+      'a percentage code discounts and waives shipping on the server')
+check(ten['total'] == big_sub - ten['discount'], 'server total is subtotal minus discount plus shipping')
+
+# The whole point of server-side pricing: a code the server will not honour must STOP
+# the order, never be silently dropped and the customer charged the full amount.
+for bad, why in (('GONE', 'an expired code'), ('NOPE', 'an unknown code'),
+                 ('FLAT500', 'a code whose minimum this cart misses')):
+    r = pc_with(bad, [{'sku': kid, 'size': kid_size, 'qty': 1}])
+    check(not r['ok'] and r['errors'], f'{why} stops the order instead of charging full price')
+
+check(not pc_with('TWO300', [{'sku': adult, 'size': 'M', 'qty': 1}])['ok'],
+      'a 2-piece code is refused on a single-piece cart')
+
+# browser-supplied discounts are never trusted
+sneaky = R.price_cart([{'sku': adult, 'size': 'M', 'qty': 2, 'price': 1}], prices, {}, inv, 70, 2999,
+                      coupon_code='TEN', coupon_defs=CDEFS)
+check(sneaky['subtotal'] == big_sub, 'the browser cannot set prices even when a code is applied')
+
+# a discount on the invoice reduces the taxable value
+import coupons as C
+import gst as _gst
+ap = C.apportion([{'sku': 'A', 'size': 'M', 'qty': 1, 'price': 2700},
+                  {'sku': 'B', 'size': 'M', 'qty': 3, 'price': 1000}], 500)
+check(abs(sum(l['price'] * l['qty'] for l in ap) - 5200) < 0.005,
+      'apportioned lines add back to the discounted subtotal')
+check(_gst.rate_for(2700) == 18 and _gst.rate_for(ap[0]['price']) == 5,
+      'the GST slab follows the discounted price (CGST Act s.15(3)(a))')
+g_full = _gst.breakdown([{'sku': 'A', 'size': 'M', 'qty': 2, 'price': 1170}], 0, 'Kerala')
+g_disc = _gst.breakdown(C.apportion([{'sku': 'A', 'size': 'M', 'qty': 2, 'price': 1170}], 234), 0, 'Kerala')
+check(g_disc['totals']['tax'] < g_full['totals']['tax'], 'a discount lowers the GST declared in the emails')
+
+_c = {'name': 'A', 'email': 'a@b.co', 'phone': '9', 'address': 'x'}
+ncoup = R.pack_notes('AARK-2', _c, [{'sku': adult, 'size': 'M', 'qty': 1, 'price': a_price}], 0, False, 234, 'TEN')
+bcoup = R.unpack_notes(ncoup)
+check(len(ncoup) <= 15 and bcoup['discount'] == 234 and bcoup['coupon'] == 'TEN',
+      'the code and discount survive the round trip through Razorpay notes')
+check(R.unpack_notes(R.pack_notes('A3', _c,
+                                  [{'sku': adult, 'size': 'M', 'qty': 1, 'price': a_price}], 70, False))['discount'] == 0,
+      'an order with no code carries no extra note keys')
+
 lines = [{'sku': adult, 'size': 'M', 'qty': 1, 'price': a_price}] + \
         [{'sku': kid, 'size': kid_size, 'qty': 1, 'price': k_price}] * 30
 cust = {'name': 'Asha | R', 'email': 'a@b.co', 'phone': '9876543210', 'address': 'Flat 2; Road ' + 'x' * 300}
