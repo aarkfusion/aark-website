@@ -11,6 +11,7 @@ KF009,Lalita,Kids frock,0,2,2,3,2,0,0,0,9,900,1200
 KF010,Lalita,Kids frock,0,2,2,4,1,0,0,0,9,900,1200
 KF012,Lalita,Kids frock,0,0,0,1,0,0,0,0,1,750,900
 KF013,Lalita,Kids frock,0,1,0,1,1,2,0,0,5,750,900
+KJS001,Titli,Kids Jumpsuit,0,0,1,2,2,2,0,0,7,,
 KST001,Lasya,Kids skirt & top,0,0,0,0,1,0,1,0,2,1200,1200
 KST002,Lasya,Kids skirt & top,0,0,0,0,1,1,1,1,4,1200,1200
 KST003,Lasya,Kids skirt & top,0,0,0,1,1,0,1,0,3,1200,1200
@@ -25,13 +26,19 @@ KST011,Lasya,Kids skirt & top,0,1,2,0,2,2,0,0,7,1200,1400
 KST012,Lasya,Kids skirt & top,0,1,1,2,2,1,0,0,7,1200,1400
 KST013,Lasya,Kids skirt & top,0,0,6,4,4,4,0,0,18,1000,1200
 KST014,Lasya,Kids skirt & top,0,3,6,6,5,4,0,0,24,800,1000
+KST015,Lasya,Kids skirt & top,0,0,1,2,0,3,0,0,6,,
 KST016,Lasya,Kids skirt & top,0,3,2,4,3,3,0,0,15,1000,1200
 KT001,Lasya,Kids skirt & top,0,0,0,0,0,1,0,1,2,600,600
-KT002,Lasya,Kids skirt & top,0,0,0,0,0,1,0,1,2,600,600
+KT002,Lasya,Kids co-ord set,0,0,0,0,0,1,0,1,2,600,600
 KT003,Lasya,Kids skirt & top,0,0,0,1,0,0,0,1,2,600,600
+KT004,Lasya,Kids skirt & top,0,0,1,0,0,0,0,0,1,,
+KT005,Lasya,Kids skirt & top,0,0,0,2,0,0,0,0,2,,
 KCS002,Sahaja,Kids co-ord set,0,1,1,1,0,1,0,0,4,1000,1200
 KCS003,Sahaja,Kids co-ord set,0,1,0,0,2,1,0,0,4,850,1050
 KCS004,Sahaja,Kids co-ord set,0,0,1,0,0,0,0,0,1,1000,1200
 KCS005,Sahaja,Kids co-ord set,0,1,1,1,1,1,0,0,5,1200,1450
+KCS006,Sahaja,Kids co-ord set,0,1,2,1,1,2,0,0,7,,
 KCS007,Sahaja,Kids co-ord set,0,1,1,2,2,1,0,0,7,5000,6000
 KCS008,Sahaja,Kids co-ord set,0,0,2,1,0,1,0,0,4,3000,3500
+KCS009,Sahaja,Kids co-ord set,0,1,1,1,2,2,0,0,7,,
+KCS010,Sahaja,Kids co-ord set,0,1,0,1,1,1,0,0,4,,
